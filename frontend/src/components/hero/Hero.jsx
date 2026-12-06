@@ -40,7 +40,7 @@ const Hero = () => {
         </p>
       </div>
 
-      <a href="#work" className="hero-scroll reveal" style={{ "--d": "600ms" }} data-testid={HOME.scroll} aria-label="Scroll down">
+      <a href="#companies" className="hero-scroll reveal" style={{ "--d": "600ms" }} data-testid={HOME.scroll} aria-label="Scroll down">
         <span>Scroll</span>
         <svg width="14" height="18" viewBox="0 0 14 18" fill="none" aria-hidden="true">
           <path d="M7 1v15M1.5 10.5 7 16l5.5-5.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />

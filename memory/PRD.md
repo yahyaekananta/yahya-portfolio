@@ -8,4 +8,10 @@
 - Canvas cursor trail: Figma pen-path with anchor nodes/bezier handles + drifting design-tool icons (FigmaTrail.jsx)
 - Self-hosted fonts: Figtree (sans), Newsreader (serif logo)
 ## Status: Done, tested (iteration_1: 100%)
-## Next: Work / Projects / About sections, wire nav anchors
+## Section 2: Companies I've helped shape (done, iteration_2)
+- 2x3 logo grid (VIDA, Semaai, Kargo, Warung Pintar, itemku + "Products I've built" CTA -> #projects)
+- Logos = inline SVG (src/assets/logos, traced with potrace where only raster existed); white by default, brand colours on hover (desktop) / tap (touch, one at a time)
+- Dark navy/green wordmark parts kept white on hover for readability
+- Heading + paragraph + "About me" pill (#about); animated concentric contour rings canvas
+- Hero SCROLL -> #companies (smooth scroll)
+## Next: Projects ("Products I've built"), About sections; wire nav anchors

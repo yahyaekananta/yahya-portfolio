@@ -10,7 +10,6 @@ export const HOME = {
         navEmail: 'home-nav-email',
         menuToggle: 'home-menu-toggle',
         mobileMenu: 'home-mobile-menu',
-        mobileMenuClose: 'home-mobile-menu-close',
         mobileNavWork: 'home-mobile-nav-work',
         mobileNavProjects: 'home-mobile-nav-projects',
         mobileNavAbout: 'home-mobile-nav-about',
