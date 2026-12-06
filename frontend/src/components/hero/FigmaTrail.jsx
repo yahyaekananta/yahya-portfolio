@@ -35,7 +35,7 @@ const ICON_GREY = "#8f8f8f";
 const TRAIL_LIFE = 750; // ms
 const ICON_LIFE = 1500; // ms
 const SAMPLE_DIST = 9; // px between trail samples
-const NODE_EVERY = 5; // anchor every N samples
+const NODE_EVERY = 18; // anchor only every N samples (~160px) — occasional
 const ICON_EVERY = 190; // px travelled between icons
 
 const FigmaTrail = () => {
