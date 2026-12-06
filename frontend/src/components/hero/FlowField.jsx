@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { HOME } from "@/constants/testIds";
+import { isScrolling } from "@/lib/smoothScroll";
 
 /**
  * Faint, slowly drifting contour lines (like a topographic / fingerprint
@@ -22,11 +23,12 @@ const FlowField = () => {
     let raf = 0;
     let last = 0;
     let running = true;
+    let onScreen = true;
     const start = performance.now();
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = 1; // faint texture: 1x backing store is plenty and much cheaper
       w = rect.width;
       h = rect.height;
       canvas.width = mask.width = Math.round(w * dpr);
@@ -94,7 +96,8 @@ const FlowField = () => {
 
     const loop = (t) => {
       raf = requestAnimationFrame(loop);
-      if (!running || t - last < 40) return; // ~25fps is plenty for slow drift
+      // ~25fps is plenty for slow drift; skip while hidden, offscreen or scrolling
+      if (!running || !onScreen || isScrolling() || t - last < 40) return;
       last = t;
       draw(t - start);
     };
@@ -112,11 +115,16 @@ const FlowField = () => {
       draw(performance.now() - start);
     });
     ro.observe(canvas);
+    const io = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+    });
+    io.observe(canvas);
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);

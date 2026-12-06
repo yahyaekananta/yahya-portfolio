@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { COMPANIES } from "@/constants/testIds";
+import { isScrolling } from "@/lib/smoothScroll";
 
 /**
  * Faint concentric rounded contour rings (like the reference) that slowly
@@ -22,7 +23,7 @@ const ContourRings = ({ center = [0.74, 0.58], mobileCenter = [0.6, 0.3], testId
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = 1; // faint lines: 1x backing store keeps scrolling smooth
       w = r.width;
       h = r.height;
       canvas.width = Math.round(w * dpr);
@@ -69,7 +70,7 @@ const ContourRings = ({ center = [0.74, 0.58], mobileCenter = [0.6, 0.3], testId
 
     const loop = (t) => {
       raf = requestAnimationFrame(loop);
-      if (!visible || t - last < 40) return;
+      if (!visible || document.hidden || isScrolling() || t - last < 50) return;
       last = t;
       draw(t - start);
     };

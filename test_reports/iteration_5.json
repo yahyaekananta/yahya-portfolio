@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of Lenis smooth scrolling on desktop 1920x1080 and mobile 390x844. All requested features verified working; no console errors, no horizontal overflow.",
+  "backend_issues": {},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "html has class 'lenis', CSS scroll-behavior is auto",
+    "Wheel scroll eases progressively (52,414,501,...,599,600) and keeps easing after wheel stops",
+    "Desktop nav Work -> #companies top=0; Projects -> #projects top=0",
+    "Hero SCROLL -> #companies top=0; companies-products-link -> #projects top=0",
+    "Mobile: menu open blocks wheel scroll (scrollY 0), body overflow hidden",
+    "Mobile: Work/Projects in menu close menu, scroll to section top≈0, body overflow restored, scrolling resumes",
+    "Escape closes menu and restores overflow",
+    "Hero FlowField canvas animates when idle (pixels changed over 2s); ContourRings animate",
+    "Canvas backing store is 1x (1920x1080 at DPR 1)",
+    "Cursor trail draws pixels in hero, companies and products sections",
+    "Company logo card hover changes background; Visit site links target=_blank rel=noopener and open new tab (titipdoa.com)",
+    "No console/page errors; no horizontal overflow desktop or mobile"
+  ],
+  "test_report_links": [],
+  "success_percentage": "frontend 100%",
+  "updated_files": [],
+  "action_item_for_main_agent": "",
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}

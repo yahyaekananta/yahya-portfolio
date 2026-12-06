@@ -20,3 +20,7 @@
 - Visit site links live: titipdoa.com, planpenguin.com, istiqoma.com, tumbuh-baik.replit.app (new tab)
 - Reachable from Companies CTA card + nav Projects
 ## Next: About section (#about), Work nav
+## Scrolling (iteration_5)
+- Lenis smooth scrolling (src/lib/smoothScroll.js), anchors handled by Lenis, stopped while mobile menu open
+- Background canvases at 1x, paused while scrolling / offscreen / tab hidden
+- Nav: Work -> #companies, Projects -> #projects

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { HOME } from "@/constants/testIds";
+import { getLenis } from "@/lib/smoothScroll";
 
 const EMAIL = "yahyaekananta@gmail.com";
 
@@ -14,6 +15,8 @@ const Header = () => {
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    const lenis = getLenis();
+    if (lenis) open ? lenis.stop() : lenis.start();
     const onKey = (e) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => {
@@ -76,7 +79,15 @@ const Header = () => {
               className="mobile-link"
               style={{ "--i": i }}
               tabIndex={open ? 0 : -1}
-              onClick={() => setOpen(false)}
+              onClick={(e) => {
+                setOpen(false);
+                const lenis = getLenis();
+                if (lenis) {
+                  e.preventDefault();
+                  lenis.start();
+                  lenis.scrollTo(l.href, { duration: 1.2 });
+                }
+              }}
               data-testid={l.mid}
             >
               {l.label}
