@@ -18,6 +18,17 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Figma-style arrow cursor everywhere (links & buttons included). Hotspot = arrow tip. */
+html,
+body,
+*,
+*::before,
+*::after {
+  cursor: url("./assets/cursors/figma-arrow.svg") 5 4, auto !important;
+  cursor: -webkit-image-set(url("./assets/cursors/figma-arrow.png") 1x, url("./assets/cursors/figma-arrow@2x.png") 2x) 5 4, auto !important;
+  cursor: image-set(url("./assets/cursors/figma-arrow.png") 1x, url("./assets/cursors/figma-arrow@2x.png") 2x) 5 4, auto !important;
+}
+
 .App {
   position: relative;
   background: var(--bg);
