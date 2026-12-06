@@ -14,4 +14,9 @@
 - Dark navy/green wordmark parts kept white on hover for readability
 - Heading + paragraph + "About me" pill (#about); animated concentric contour rings canvas
 - Hero SCROLL -> #companies (smooth scroll)
-## Next: Projects ("Products I've built"), About sections; wire nav anchors
+## Section 3: Products I've built (#projects) (done, iteration_3)
+- 2x2 cards: TitipDoa, PlanPenguin, Istiqoma (Live), TumbuhBaik (Beta); data in src/constants/products.js
+- Icons = PLACEHOLDER letter tiles (user will send real logos -> set iconSrc)
+- "Visit site" disabled until url filled (user hasn't provided URLs)
+- Reachable from Companies CTA card + nav Projects
+## Next: real product logos + URLs, About section (#about), Work nav
