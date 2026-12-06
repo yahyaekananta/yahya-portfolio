@@ -2,7 +2,7 @@
 .products {
   position: relative;
   isolation: isolate;
-  background: #000;
+  background: transparent;
   overflow: hidden;
   padding: clamp(72px, 7vw, 112px) 0 clamp(80px, 8vw, 128px);
 }

@@ -1,13 +1,11 @@
 import Header from "./Header";
 import FlowField from "./FlowField";
-import FigmaTrail from "./FigmaTrail";
 import { HOME } from "@/constants/testIds";
 
 const Hero = () => {
   return (
     <section className="hero" data-testid={HOME.hero} aria-label="Intro">
       <FlowField />
-      <FigmaTrail />
       <Header />
 
       <div className="hero-content">

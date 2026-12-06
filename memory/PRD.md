@@ -5,7 +5,7 @@
 - Avatar: background-removed, cropped, compressed to webp (160/320/480px, 2–12KB) in /frontend/public/images
 - Name with per-line white->grey gradient, tagline, SCROLL indicator
 - Canvas bg: slow drifting contour lines in two soft light pools (FlowField.jsx)
-- Canvas cursor trail: Figma pen-path with anchor nodes/bezier handles + drifting design-tool icons (FigmaTrail.jsx)
+- Cursor trail (site-wide, fixed canvas in App.js, z-index 40, page coords): Figma pen-path with anchor nodes/bezier handles + drifting design-tool icons (FigmaTrail.jsx)
 - Self-hosted fonts: Figtree (sans), Newsreader (serif logo)
 ## Status: Done, tested (iteration_1: 100%)
 ## Section 2: Companies I've helped shape (done, iteration_2)

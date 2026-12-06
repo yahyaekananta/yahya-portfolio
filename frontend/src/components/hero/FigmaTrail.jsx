@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { HOME } from "@/constants/testIds";
 
 /**
- * Cursor follower inspired by Figma: the pointer leaves a fading vector path
+ * Site-wide cursor follower inspired by Figma (fixed canvas behind all content): the pointer leaves a fading vector path
  * with anchor nodes + bezier handles (like the Pen tool), and every so often
  * a small design-tool icon drifts off behind it.
  */
@@ -63,7 +63,7 @@ const FigmaTrail = () => {
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth;
-      h = canvas.getBoundingClientRect().height || window.innerHeight;
+      h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
     };
@@ -73,10 +73,9 @@ const FigmaTrail = () => {
     };
 
     const onMove = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      if (y < -40 || y > rect.height + 40) return;
+      // page coordinates, so the drawn path stays put on the page while scrolling
+      const x = e.clientX + window.scrollX;
+      const y = e.clientY + window.scrollY;
       const now = performance.now();
       if (!lastPt) {
         lastPt = { x, y };
@@ -158,8 +157,9 @@ const FigmaTrail = () => {
       points = points.filter((p) => now - p.t < TRAIL_LIFE);
       icons = icons.filter((ic) => now - ic.t < ICON_LIFE);
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr, 0, 0, dpr, -window.scrollX * dpr, -window.scrollY * dpr);
 
       // vector path
       if (points.length > 1) {
@@ -225,7 +225,13 @@ const FigmaTrail = () => {
     };
 
     resize();
+    const onScroll = () => {
+      lastPt = null; // don't connect a line across a scroll jump
+      if (points.length || icons.length) ensureLoop();
+    };
+
     window.addEventListener("resize", resize);
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     window.addEventListener("blur", onLeave);
@@ -233,6 +239,7 @@ const FigmaTrail = () => {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
