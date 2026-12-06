@@ -279,7 +279,7 @@ body {
 .hero-scroll:focus-visible,
 .mobile-link:focus-visible,
 .mobile-email:focus-visible {
-  outline: 1px solid #0d99ff;
+  outline: 1px solid #8a8a8a;
   outline-offset: 4px;
   border-radius: 4px;
 }

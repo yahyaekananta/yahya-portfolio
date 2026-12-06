@@ -27,9 +27,10 @@ const ICONS = [
   "M3 18c4-10 14-10 18 0M3 18h0M21 18h0M8 6h8",
 ];
 
-// Figma brand palette, used softly
-const COLORS = ["#0D99FF", "#A259FF", "#0ACF83", "#FF7262", "#F24E1E", "#1ABCFE"];
-const FIGMA_BLUE = "#0D99FF";
+// Monochrome greys only (dark theme)
+const LINE_GREY = "#a3a3a3";
+const NODE_GREY = "#8a8a8a";
+const ICON_GREY = "#8f8f8f";
 
 const TRAIL_LIFE = 750; // ms
 const ICON_LIFE = 1500; // ms
@@ -107,7 +108,6 @@ const FigmaTrail = () => {
           vr: (Math.random() - 0.5) * 0.0006,
           t: now,
           k: iconIdx % paths.length,
-          c: COLORS[iconIdx % COLORS.length],
         });
         iconIdx++;
         if (icons.length > 14) icons.shift();
@@ -119,11 +119,11 @@ const FigmaTrail = () => {
       lastPt = null;
     };
 
-    const drawNode = (x, y, a, active) => {
-      const s = active ? 6 : 5;
+    const drawNode = (x, y, a) => {
+      const s = 5;
       ctx.globalAlpha = a;
       ctx.fillStyle = "#000";
-      ctx.strokeStyle = active ? FIGMA_BLUE : "#ffffff";
+      ctx.strokeStyle = NODE_GREY;
       ctx.lineWidth = 1;
       ctx.fillRect(x - s / 2, y - s / 2, s, s);
       ctx.strokeRect(x - s / 2 + 0.5, y - s / 2 + 0.5, s - 1, s - 1);
@@ -171,7 +171,7 @@ const FigmaTrail = () => {
           const life = 1 - (now - p1.t) / TRAIL_LIFE;
           const pos = k / points.length;
           ctx.globalAlpha = Math.max(0, life * pos) * 0.42;
-          ctx.strokeStyle = "#ffffff";
+          ctx.strokeStyle = LINE_GREY;
           ctx.lineWidth = 1;
           ctx.beginPath();
           if (k === 1) {
@@ -192,17 +192,10 @@ const FigmaTrail = () => {
           const pos = k / points.length;
           const a = life * pos;
           if (p.i % (NODE_EVERY * 2) === 0) {
-            drawHandles(p, points[k - 1], points[k + 1], a * 0.35, "#ffffff");
+            drawHandles(p, points[k - 1], points[k + 1], a * 0.45, NODE_GREY);
           }
-          drawNode(p.x, p.y, a * 0.7, false);
+          drawNode(p.x, p.y, a * 0.85);
         }
-
-        // head node — selected, Figma blue, with handles
-        const head = points[points.length - 1];
-        const prev = points[Math.max(0, points.length - 3)];
-        const headLife = Math.max(0, 1 - (now - head.t) / TRAIL_LIFE);
-        if (prev !== head) drawHandles(head, prev, head, headLife * 0.75, FIGMA_BLUE);
-        drawNode(head.x, head.y, headLife * 0.95, true);
       }
 
       // floating tool icons
@@ -210,7 +203,7 @@ const FigmaTrail = () => {
         const age = now - ic.t;
         const p = age / ICON_LIFE;
         const fadeIn = Math.min(1, age / 220);
-        const a = fadeIn * (1 - p) * (1 - p) * 0.6;
+        const a = fadeIn * (1 - p) * (1 - p) * 0.5;
         const scale = 0.7 + 0.3 * Math.min(1, age / 300);
         const size = 16 * scale;
         ctx.save();
@@ -219,7 +212,7 @@ const FigmaTrail = () => {
         ctx.rotate(ic.rot + ic.vr * age);
         ctx.scale(size / 24, size / 24);
         ctx.translate(-12, -12);
-        ctx.strokeStyle = ic.c;
+        ctx.strokeStyle = ICON_GREY;
         ctx.lineWidth = 1.6;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
