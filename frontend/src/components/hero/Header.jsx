@@ -4,7 +4,7 @@ import { HOME } from "@/constants/testIds";
 const EMAIL = "yahyaekananta@gmail.com";
 
 const LINKS = [
-  { label: "Work", href: "#work", id: HOME.navWork, mid: HOME.mobileNavWork },
+  { label: "Work", href: "#companies", id: HOME.navWork, mid: HOME.mobileNavWork },
   { label: "Projects", href: "#projects", id: HOME.navProjects, mid: HOME.mobileNavProjects },
   { label: "About", href: "#about", id: HOME.navAbout, mid: HOME.mobileNavAbout },
 ];
