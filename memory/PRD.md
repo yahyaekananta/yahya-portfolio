@@ -16,7 +16,7 @@
 - Hero SCROLL -> #companies (smooth scroll)
 ## Section 3: Products I've built (#projects) (done, iteration_3)
 - 2x2 cards: TitipDoa, PlanPenguin, Istiqoma (Live), TumbuhBaik (Beta); data in src/constants/products.js
-- Icons = PLACEHOLDER letter tiles (user will send real logos -> set iconSrc)
-- "Visit site" disabled until url filled (user hasn't provided URLs)
+- Real icons in public/images/products (titipdoa/planpenguin/tumbuhbaik SVG from their sites, istiqoma.webp from user PNG)
+- Visit site links live: titipdoa.com, planpenguin.com, istiqoma.com, tumbuh-baik.replit.app (new tab)
 - Reachable from Companies CTA card + nav Projects
-## Next: real product logos + URLs, About section (#about), Work nav
+## Next: About section (#about), Work nav

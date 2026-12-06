@@ -184,6 +184,7 @@ a.product-link:hover {
   color: #ffffff;
 }
 
+.product-card:hover a.product-link svg,
 a.product-link:hover svg {
   color: #ffffff;
   transform: translateX(4px);
