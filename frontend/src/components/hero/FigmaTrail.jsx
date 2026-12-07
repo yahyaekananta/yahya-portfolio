@@ -137,7 +137,7 @@ const FigmaTrail = () => {
       const L = 20;
       ctx.globalAlpha = a;
       ctx.strokeStyle = color;
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(p.x - ux * L, p.y - uy * L);
       ctx.lineTo(p.x + ux * L, p.y + uy * L);
@@ -170,9 +170,9 @@ const FigmaTrail = () => {
           const p1 = points[k];
           const life = 1 - (now - p1.t) / TRAIL_LIFE;
           const pos = k / points.length;
-          ctx.globalAlpha = Math.max(0, life * pos) * 0.42;
+          ctx.globalAlpha = Math.max(0, life * pos) * 0.5;
           ctx.strokeStyle = LINE_GREY;
-          ctx.lineWidth = 1;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           if (k === 1) {
             ctx.moveTo(p0.x, p0.y);
