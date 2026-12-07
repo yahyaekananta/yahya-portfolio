@@ -267,9 +267,9 @@ const FigmaTrail = () => {
         const tail = c[0];
         const head = c[n - 1];
         const g = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
-        g.addColorStop(0, "rgba(176,176,176,0)");
-        g.addColorStop(0.35, "rgba(176,176,176,0.35)");
-        g.addColorStop(1, "rgba(190,190,190,0.85)");
+        g.addColorStop(0, "rgba(160,160,160,0)");
+        g.addColorStop(0.35, "rgba(160,160,160,0.12)");
+        g.addColorStop(1, "rgba(170,170,170,0.32)");
 
         ctx.globalAlpha = 1;
         ctx.fillStyle = g;
