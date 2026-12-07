@@ -34,11 +34,11 @@ const ICONS = [
 ];
 
 // Monochrome greys only (dark theme)
-const LINE_GREY = "#b0b0b0";
 const NODE_GREY = "#8a8a8a";
 const ICON_GREY = "#a6a6a6";
 
-const TRAIL_LIFE = 520; // ms a point stays on the line
+const TRAIL_LIFE = 420; // ms a point stays on the line (trail retracts into the cursor when it stops)
+const HEAD_WIDTH = 6; // px thickness right at the cursor
 const MIN_STEP = 2; // px between samples (dense = smooth curve)
 const NODE_DIST = 340; // px travelled between anchor nodes (occasional)
 const NODE_LIFE = 900;
@@ -232,30 +232,53 @@ const FigmaTrail = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, -window.scrollX * dpr, -window.scrollY * dpr);
 
-      // ---- smooth tapered line (quadratic curves through midpoints) ----
-      const n = points.length;
-      if (n > 1) {
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = LINE_GREY;
-        for (let k = 1; k < n; k++) {
-          const p0 = points[k - 1];
-          const p1 = points[k];
-          const pos = k / (n - 1); // 0 tail -> 1 head
-          const life = Math.max(0, 1 - (now - p1.t) / TRAIL_LIFE);
-          const a = Math.min(life * 1.4, 1) * Math.pow(pos, 0.8) * 0.6;
-          if (a < 0.01) continue;
-          ctx.globalAlpha = a;
-          ctx.lineWidth = 0.6 + 1.4 * pos;
-          ctx.beginPath();
-          const sx = k === 1 ? p0.x : (points[k - 2].x + p0.x) / 2;
-          const sy = k === 1 ? p0.y : (points[k - 2].y + p0.y) / 2;
-          const ex = k === n - 1 ? p1.x : (p0.x + p1.x) / 2;
-          const ey = k === n - 1 ? p1.y : (p0.y + p1.y) / 2;
-          ctx.moveTo(sx, sy);
-          ctx.quadraticCurveTo(p0.x, p0.y, ex, ey);
-          ctx.stroke();
+      // ---- tapered ribbon: thick at the cursor, thinning to a sharp point ----
+      if (points.length > 2) {
+        // light smoothing of the centre line (removes integer-pixel jitter)
+        const c = points.map((p, i) => {
+          if (i === 0 || i === points.length - 1) return p;
+          const a = points[i - 1];
+          const b = points[i + 1];
+          return { x: (a.x + 2 * p.x + b.x) / 4, y: (a.y + 2 * p.y + b.y) / 4 };
+        });
+        const n = c.length;
+        // cumulative length -> width follows distance from the cursor
+        const len = new Array(n).fill(0);
+        for (let i = 1; i < n; i++) len[i] = len[i - 1] + Math.hypot(c[i].x - c[i - 1].x, c[i].y - c[i - 1].y);
+        const total = len[n - 1] || 1;
+        const headW = Math.min(HEAD_WIDTH, 1.5 + total / 40); // short flicks stay slim
+
+        const left = [];
+        const right = [];
+        for (let i = 0; i < n; i++) {
+          const a = c[Math.max(0, i - 2)];
+          const b = c[Math.min(n - 1, i + 2)];
+          let tx = b.x - a.x;
+          let ty = b.y - a.y;
+          const tl = Math.hypot(tx, ty) || 1;
+          tx /= tl;
+          ty /= tl;
+          const t = len[i] / total; // 0 tail -> 1 head
+          const hw = (headW * Math.pow(t, 1.15)) / 2;
+          left.push([c[i].x - ty * hw, c[i].y + tx * hw]);
+          right.push([c[i].x + ty * hw, c[i].y - tx * hw]);
         }
+
+        const tail = c[0];
+        const head = c[n - 1];
+        const g = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+        g.addColorStop(0, "rgba(176,176,176,0)");
+        g.addColorStop(0.35, "rgba(176,176,176,0.35)");
+        g.addColorStop(1, "rgba(190,190,190,0.85)");
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(left[0][0], left[0][1]);
+        for (let i = 1; i < n; i++) ctx.lineTo(left[i][0], left[i][1]);
+        for (let i = n - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+        ctx.closePath();
+        ctx.fill();
       }
 
       // ---- occasional static anchor nodes ----
