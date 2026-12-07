@@ -1,0 +1,25 @@
+{
+  "summary": "Frontend-only test of FigmaTrail smooth spline ribbon. With slowed performance.now and 12 coarse mouse moves (~83px apart) along a 1.5pi sine arc, ribbon centre-y 2nd differences (6px step) had RMS 0.55px and max 7.6px (only at the cursor head tip x~1499 where the ribbon ends); near sample points mean 0.57px; max deviation from ideal sine 3.3px. No kinks at sample points. Larger spikes (18px) were from drifting icons/anchor nodes drawn on the same canvas, not the ribbon. Taper confirmed (alpha-sum/vertical extent: tail 0.4px vs head 5px). Leave+re-enter: ~7x fewer painted px in the mid corridor than the control without leave and screenshot shows no connecting line (residual px are drifting icons/nodes). Click burst icons appear, nav links (About/Work) navigate, /about has the canvas, trail and burst work, scroll works, no console errors.",
+  "backend_issues": {},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "Smoothness on coarse sine arc (no corners at sample points)",
+    "Taper thick at cursor, thin at tail",
+    "No straight bridging line after pointerleave + re-entry",
+    "Click burst icons render",
+    "Nav links clickable (About, Work)",
+    "Trail works on /about",
+    "Scroll while moving - no errors",
+    "No console errors; canvas pointer-events none"
+  ],
+  "test_report_links": [],
+  "success_percentage": "frontend: 100%",
+  "updated_files": [],
+  "action_item_for_main_agent": "",
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}

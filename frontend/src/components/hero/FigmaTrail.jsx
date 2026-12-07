@@ -39,7 +39,7 @@ const ICON_GREY = "#a6a6a6";
 
 const TRAIL_LIFE = 420; // ms a point stays on the line (trail retracts into the cursor when it stops)
 const HEAD_WIDTH = 6; // px thickness right at the cursor
-const MIN_STEP = 2; // px between samples (dense = smooth curve)
+const MIN_STEP = 5; // px between stored samples; the curve itself is a spline resampled every ~1.5px
 const NODE_DIST = 340; // px travelled between anchor nodes (occasional)
 const NODE_LIFE = 900;
 const DRIFT_DIST = 420; // px travelled between drifting icons
@@ -48,6 +48,50 @@ const BURST_COUNT = 6;
 const BURST_LIFE = 760;
 
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+// Centripetal Catmull-Rom through pts, resampled every `step` px.
+function spline(pts, step) {
+  const out = [];
+  const n = pts.length;
+  const get = (i) => {
+    if (i < 0) return { x: 2 * pts[0].x - pts[1].x, y: 2 * pts[0].y - pts[1].y };
+    if (i >= n) return { x: 2 * pts[n - 1].x - pts[n - 2].x, y: 2 * pts[n - 1].y - pts[n - 2].y };
+    return pts[i];
+  };
+  const tj = (ti, a, b) => ti + Math.pow(Math.hypot(b.x - a.x, b.y - a.y) || 1e-4, 0.5);
+  out.push({ x: pts[0].x, y: pts[0].y });
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = get(i - 1);
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = get(i + 2);
+    const t0 = 0;
+    const t1 = tj(t0, p0, p1);
+    const t2 = tj(t1, p1, p2);
+    const t3 = tj(t2, p2, p3);
+    const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const m = Math.max(1, Math.ceil(segLen / step));
+    for (let s = 1; s <= m; s++) {
+      const t = t1 + ((t2 - t1) * s) / m;
+      const A1x = ((t1 - t) / (t1 - t0)) * p0.x + ((t - t0) / (t1 - t0)) * p1.x;
+      const A1y = ((t1 - t) / (t1 - t0)) * p0.y + ((t - t0) / (t1 - t0)) * p1.y;
+      const A2x = ((t2 - t) / (t2 - t1)) * p1.x + ((t - t1) / (t2 - t1)) * p2.x;
+      const A2y = ((t2 - t) / (t2 - t1)) * p1.y + ((t - t1) / (t2 - t1)) * p2.y;
+      const A3x = ((t3 - t) / (t3 - t2)) * p2.x + ((t - t2) / (t3 - t2)) * p3.x;
+      const A3y = ((t3 - t) / (t3 - t2)) * p2.y + ((t - t2) / (t3 - t2)) * p3.y;
+      const B1x = ((t2 - t) / (t2 - t0)) * A1x + ((t - t0) / (t2 - t0)) * A2x;
+      const B1y = ((t2 - t) / (t2 - t0)) * A1y + ((t - t0) / (t2 - t0)) * A2y;
+      const B2x = ((t3 - t) / (t3 - t1)) * A2x + ((t - t1) / (t3 - t1)) * A3x;
+      const B2y = ((t3 - t) / (t3 - t1)) * A2y + ((t - t1) / (t3 - t1)) * A3y;
+      out.push({
+        x: ((t2 - t) / (t2 - t1)) * B1x + ((t - t1) / (t2 - t1)) * B2x,
+        y: ((t2 - t) / (t2 - t1)) * B1y + ((t - t1) / (t2 - t1)) * B2y,
+      });
+    }
+  }
+  return out;
+}
+
 
 const FigmaTrail = () => {
   const ref = useRef(null);
@@ -70,6 +114,9 @@ const FigmaTrail = () => {
     let bursts = []; // {x,y,ang,dist,rot,vr,t,k,size}
     let boxes = []; // click selection box {x,y,t}
     let lastPt = null;
+    let cursor = null; // live pointer position {x,y,t}: the line always ends exactly here
+    let broken = true; // next sample starts a fresh stroke (after leaving the window)
+    let client = null; // last pointer position in viewport coords
     let sinceNode = 0;
     let sinceDrift = 0;
     let nodeCount = 0;
@@ -89,7 +136,10 @@ const FigmaTrail = () => {
     };
 
     const addPoint = (x, y, now) => {
-      if (!lastPt) {
+      cursor = { x, y, t: now };
+      if (broken || !lastPt) {
+        broken = false;
+        points = []; // never bridge a gap with a straight segment
         lastPt = { x, y };
         points.push({ x, y, t: now });
         return;
@@ -133,6 +183,7 @@ const FigmaTrail = () => {
       const sy = window.scrollY;
       const list = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : null;
       const now = performance.now();
+      client = { x: e.clientX, y: e.clientY };
       if (list && list.length) {
         list.forEach((ce) => addPoint(ce.clientX + sx, ce.clientY + sy, now));
       } else {
@@ -167,11 +218,16 @@ const FigmaTrail = () => {
     };
 
     const onLeave = () => {
-      lastPt = null;
+      broken = true;
+      client = null;
     };
 
     const onScroll = () => {
-      lastPt = null; // don't connect the line across a scroll jump
+      // the pointer stays put on screen while the page moves under it, so its page
+      // position changes: extend the stroke smoothly instead of jumping later
+      if (client && !broken && cursor && performance.now() - cursor.t < 2000) {
+        addPoint(client.x + window.scrollX, client.y + window.scrollY, performance.now());
+      }
       if (points.length || nodes.length || drifts.length || bursts.length || boxes.length) ensureLoop();
     };
 
@@ -233,14 +289,15 @@ const FigmaTrail = () => {
       ctx.setTransform(dpr, 0, 0, dpr, -window.scrollX * dpr, -window.scrollY * dpr);
 
       // ---- tapered ribbon: thick at the cursor, thinning to a sharp point ----
-      if (points.length > 2) {
-        // light smoothing of the centre line (removes integer-pixel jitter)
-        const c = points.map((p, i) => {
-          if (i === 0 || i === points.length - 1) return p;
-          const a = points[i - 1];
-          const b = points[i + 1];
-          return { x: (a.x + 2 * p.x + b.x) / 4, y: (a.y + 2 * p.y + b.y) / 4 };
-        });
+      // centre line = centripetal Catmull-Rom spline through the samples + live cursor,
+      // resampled densely so the curve is perfectly smooth (no visible corners)
+      const ctrl = points.slice();
+      if (cursor && now - cursor.t < TRAIL_LIFE && ctrl.length) {
+        const last = ctrl[ctrl.length - 1];
+        if (Math.hypot(cursor.x - last.x, cursor.y - last.y) > 0.5) ctrl.push(cursor);
+      }
+      const c = ctrl.length > 1 ? spline(ctrl, 1.5) : [];
+      if (c.length > 2) {
         const n = c.length;
         // cumulative length -> width follows distance from the cursor
         const len = new Array(n).fill(0);
@@ -251,8 +308,8 @@ const FigmaTrail = () => {
         const left = [];
         const right = [];
         for (let i = 0; i < n; i++) {
-          const a = c[Math.max(0, i - 2)];
-          const b = c[Math.min(n - 1, i + 2)];
+          const a = c[Math.max(0, i - 1)];
+          const b = c[Math.min(n - 1, i + 1)];
           let tx = b.x - a.x;
           let ty = b.y - a.y;
           const tl = Math.hypot(tx, ty) || 1;
