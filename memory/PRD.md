@@ -24,3 +24,8 @@
 - Lenis smooth scrolling (src/lib/smoothScroll.js), anchors handled by Lenis, stopped while mobile menu open
 - Background canvases at 1x, paused while scrolling / offscreen / tab hidden
 - Nav: Work -> #companies, Projects -> #projects
+## About page /about (iteration_6, Phase 1 MVP done)
+- React Router: / (LandingPage) and /about (AboutPage); ScrollManager handles top / #hash on page change; shared Header (Work/Projects -> /#companies, /#projects; About -> /about)
+- Sections: intro + bio + contacts card (WhatsApp wa.me/628997941041, email, LinkedIn, Dribbble yahyaeka), career timeline w/ logos, Tools (Figma, Mixpanel, Claude, Grok, ChatGPT, Gemini, Replit, Emergent, Vercel in public/images/tools), motto, hobbies, testimonials carousel (embla, photos in public/images/testimonials from old webflow page), Let's talk
+- Content in src/constants/about.js
+## Next (Phase 2): page fade transition, share link previews (OG tags), active nav highlight; Phase 3: CV download, easy content updates

@@ -15,3 +15,4 @@ export * from './auth';
 export * from './home';
 export * from './companies';
 export * from './products';
+export * from './about';

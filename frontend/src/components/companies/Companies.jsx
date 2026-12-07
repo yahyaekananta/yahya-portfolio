@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import ContourRings from "./ContourRings";
 import useInView from "@/hooks/useInView";
 import { COMPANIES } from "@/constants/testIds";
@@ -76,9 +77,9 @@ const Companies = () => {
             From identity verification at VIDA to the systems behind marketplaces, logistics, and
             agri-commerce, I design trust-critical products and stay with them until they ship.
           </p>
-          <a href="#about" className="btn-pill" data-testid={COMPANIES.aboutButton}>
+          <Link to="/about" className="btn-pill" data-testid={COMPANIES.aboutButton}>
             About me
-          </a>
+          </Link>
         </div>
       </div>
     </section>
