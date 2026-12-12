@@ -12,6 +12,7 @@
   color: var(--vida-text);
 }
 
+.vida-stage,
 .vida-canvas {
   position: absolute;
   inset: 0;
@@ -134,8 +135,8 @@
 .vida-debug {
   position: absolute;
   right: 12px;
-  bottom: 12px;
-  max-height: 70vh;
+  top: 72px;
+  max-height: 55vh;
   overflow: auto;
   padding: 10px 12px;
   border: 1px solid var(--vida-border);
@@ -154,11 +155,348 @@
   opacity: 0.35;
 }
 
+/* ---------- hotspots, info card, tour ---------- */
+.vida-ui,
+.vida-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vida-pins {
+  transition: opacity 0.2s ease;
+}
+
+/* pins hide while the camera travels */
+.vida-pins.is-moving {
+  opacity: 0;
+}
+
+.vida-pins.is-moving .vida-pin {
+  pointer-events: none;
+}
+
+.vida-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.vida-pin[data-off="1"],
+.vida-pin.is-hidden {
+  visibility: hidden;
+}
+
+.vida-pin-ring {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 2px solid #5fe3c0;
+  background: rgba(18, 184, 134, 0.22);
+  box-shadow: 0 0 0 1px rgba(5, 5, 5, 0.55);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.vida-pin-ring::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid #5fe3c0;
+  opacity: 0;
+  animation: vida-pin-pulse 2.4s ease-out infinite;
+}
+
+.vida-pin:hover .vida-pin-ring,
+.vida-pin:focus-visible .vida-pin-ring {
+  transform: scale(1.2);
+  background: rgba(18, 184, 134, 0.5);
+}
+
+.vida-pin.is-active .vida-pin-ring {
+  background: #12b886;
+}
+
+.vida-pin.is-active .vida-pin-ring::after {
+  animation: none;
+}
+
+.vida-pin:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.vida-pin-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--vida-border);
+  background: rgba(17, 17, 17, 0.92);
+  color: #e6e6e6;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+}
+
+.vida-pin:hover .vida-pin-tip,
+.vida-pin:focus-visible .vida-pin-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.vida-pin.is-active .vida-pin-tip {
+  opacity: 0;
+}
+
+@keyframes vida-pin-pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+
+.vida-card {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: min(360px, calc(100% - 48px));
+  padding: 16px 20px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--vida-border);
+  background: rgba(17, 17, 17, 0.9);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  pointer-events: auto;
+  animation: vida-card-in 0.25s ease both;
+}
+
+.vida-card:focus {
+  outline: none;
+}
+
+.vida-card:focus-visible {
+  outline: 2px solid var(--vida-teal);
+  outline-offset: 3px;
+}
+
+@keyframes vida-card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.vida-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.vida-card-step {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #5fe3c0;
+  font-variant-numeric: tabular-nums;
+}
+
+.vida-card-draft {
+  font-size: 11px;
+  color: #ffb454;
+}
+
+.vida-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -12px -8px auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #050505;
+}
+
+/* the visible button: solid white disc with a black cross */
+.vida-icon-btn::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.vida-icon-btn svg {
+  grid-area: 1 / 1;
+  position: relative;
+}
+
+.vida-icon-btn:hover::before {
+  background: #d9d9d9;
+}
+
+.vida-icon-btn:active::before {
+  transform: scale(0.92);
+}
+
+.vida-card-title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  background: linear-gradient(90deg, #6e6e6e, #ffffff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  width: fit-content;
+}
+
+.vida-card-body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--vida-text);
+}
+
+.vida-tour {
+  margin-top: 16px;
+}
+
+.vida-tour-track {
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #262626;
+}
+
+.vida-tour-fill {
+  display: block;
+  height: 100%;
+  background: var(--vida-teal);
+  transform-origin: left;
+  animation: vida-tour-fill linear both;
+}
+
+@keyframes vida-tour-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.vida-tour-btns {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.vida-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--vida-border);
+  background: rgba(17, 17, 17, 0.72);
+  color: #e6e6e6;
+  font: inherit;
+  font-size: 14px;
+  pointer-events: auto;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.vida-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(26, 26, 26, 0.8);
+}
+
+.vida-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.vida-btn:disabled {
+  opacity: 0.4;
+}
+
+.vida-btn.is-primary {
+  border-color: rgba(18, 184, 134, 0.6);
+  background: rgba(18, 184, 134, 0.16);
+  color: #ffffff;
+}
+
+.vida-btn.is-primary:hover:not(:disabled) {
+  border-color: #12b886;
+  background: rgba(18, 184, 134, 0.28);
+}
+
+.vida-btn:focus-visible,
+.vida-icon-btn:focus-visible {
+  outline: 2px solid var(--vida-teal);
+  outline-offset: 3px;
+}
+
+.vida-tour-start {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  margin-left: -120px;
+  width: 240px;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.vida-tour-start.is-hidden {
+  visibility: hidden;
+}
+
+@media (max-width: 760px) {
+  .vida-card {
+    left: 12px;
+    bottom: 12px;
+    width: calc(100% - 24px);
+  }
+}
+
+/* not enough room for the card and the tour button side by side */
+@media (max-width: 1100px) {
+  .vida-tour-start.is-card-open { visibility: hidden; }
+}
+
+@media (pointer: coarse) {
+  /* 44px touch target around the 28px ring */
+  .vida-pin::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+  }
+}
+
 @media (max-width: 640px) {
   .vida-back span { display: none; }
   .vida-back { left: 16px; padding: 0 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .vida-pin-ring::after,
+  .vida-card { animation: none; }
+  .vida-tour-track { display: none; }
   .vida-loader-bar::after { animation: none; width: 100%; }
 }

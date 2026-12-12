@@ -39,5 +39,11 @@ Source brief: `prompt-emergent-vida-3d.md` (user upload). User chose to build in
 - Deviations from the brief's numbers (for readability from the default camera): figures drawn at 1.45x; gate at x=4.9; kiosk on a bracket at (3.95,1.47,1.3); hologram at (3.25,1.08,1.95); staff at (0.45,3.1); reject lane/door extended to z=9.5/10.0 (platform edge); spawn point inside the booth at x=-8.
 - Test: `yarn test --watchAll=false src/worlds/vida/sim` (single file, min distance >= 1.0, fraud ratio, no stuck agent, constant pool).
 
+### Round 2, part 1: hotspots + tour (DONE)
+- `worlds/vida/vidaWorldContent.js` = all case-study text (5 hotspot cards, tour labels, world label). `ui/hotspotPoses.js` = pin positions, camera poses, timings. `ui/Hotspots.jsx` = PinProjector (in Canvas) + HotspotLayer (HTML pins, card, tour button).
+- 5 pins (What, Who, How it works, Value, My part) -> card + eased camera move (0.9 s; 2 s in the tour; instant with reduced motion). Pins hide while the camera moves and while another card is open. Orbit is locked while a card is open.
+- Tour: 5 stops x 12 s, auto-advance, Prev/Next, arrow keys, Esc stops; sim keeps running. Esc closes card/tour first, then (nothing open) goes back to the homepage.
+- Card traps Tab and restores focus. "My part" draft note shows only with `?debug=1`.
+
 ### Round 2 backlog (from the brief, not built yet)
-UI overlay + `vidaWorldContent` file with placeholders, 5 hotspots + camera presets, 60-second tour, "Hold the gate", "Join the queue", FLIP entry/exit transition with poster (`vida-2`), poster loading state, auto tier downgrade, mobile still + chips fallback, reduced-motion opt-in, "Read as text" / `?plain=1`, Pause/Play, Web Audio sound. Round 3 = polish pass.
+Rest of the UI chrome (role line, case-study pill, impact chips, Role/Problem/Impact drawer with placeholders), "Hold the gate", "Join the queue", FLIP entry/exit transition with poster (`vida-2`), poster loading state, auto tier downgrade, mobile still + chips fallback, reduced-motion opt-in, "Read as text" / `?plain=1`, Pause/Play, Web Audio sound. Round 3 = polish pass.

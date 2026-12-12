@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { getLenis } from "@/lib/smoothScroll";
 import { VIDA_WORLD } from "@/constants/testIds";
+import { vidaWorldContent } from "@/worlds/vida/vidaWorldContent";
 import "@/worlds/vida/vida.css";
 
 // three.js lives only in this lazy chunk, never in the homepage bundle
@@ -71,7 +72,7 @@ export default function VidaWorldPage() {
           <span>Back</span>
         </button>
         <p className="vida-label" data-testid={VIDA_WORLD.label}>
-          VIDA, The Trust Gate
+          {vidaWorldContent.label}
         </p>
       </header>
     </main>

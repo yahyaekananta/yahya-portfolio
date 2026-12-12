@@ -1,5 +1,5 @@
 // VIDA world: "The Trust Gate". Canvas, lights, camera and the simulation driver.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei/core/OrbitControls";
 import { EffectComposer, Bloom, ToneMapping } from "@react-three/postprocessing";
@@ -12,6 +12,9 @@ import { Platform, Universe } from "./scene/Platform";
 import { Props } from "./scene/Props";
 import { Agents } from "./agents/Agents";
 import { FaceScanFX } from "./fx/FaceScanFX";
+import { HotspotLayer, PinProjector } from "./ui/Hotspots";
+import { HOTSPOT_POSES, MOVE_SECONDS, TOUR_MOVE_SECONDS, TOUR_STEP_MS } from "./ui/hotspotPoses";
+import { vidaWorldContent as content } from "./vidaWorldContent";
 
 const FOV = 27;
 const TARGET = new THREE.Vector3(1.0, 0.1, 1.0);
@@ -51,48 +54,99 @@ const SimDriver = ({ sim, debug }) => {
   return null;
 };
 
-const CameraRig = () => {
+const RIGHT = new THREE.Vector3(DIR.z, 0, -DIR.x).normalize(); // screen-right on the ground plane
+const overviewDistance = (aspect) => Math.max(Math.min(14.4 / (TAN * aspect), 62), 37);
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+// pose = null -> "Overview" (free orbit within limits). Otherwise an eased move to a hotspot pose.
+const CameraRig = ({ pose, moveSeconds, reduced, onMoving }) => {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const scene = useThree((s) => s.scene);
-  const get = useThree((s) => s.get);
   const controls = useRef();
-  const idle = useRef({ since: 0, base: AZIMUTH, active: false });
+  const st = useRef({ look: TARGET.clone(), tween: null, mounted: false, pose: null, since: 0, base: AZIMUTH, active: false, dragging: false });
+
+  const settle = () => {
+    const s = st.current;
+    const tw = s.tween;
+    const c = controls.current;
+    camera.position.copy(tw.p1);
+    s.look.copy(tw.l1);
+    camera.lookAt(s.look);
+    if (tw.free && c) {
+      c.target.copy(TARGET);
+      c.update();
+      c.enabled = true;
+    }
+    s.tween = null;
+    s.active = false;
+    s.since = performance.now();
+    onMoving(false);
+  };
 
   useLayoutEffect(() => {
+    const s = st.current;
+    const c = controls.current;
     const aspect = size.width / Math.max(1, size.height);
     // fit the whole platform; on tall/narrow screens stop pulling back and frame the gate instead
-    const d = Math.max(Math.min(14.4 / (TAN * aspect), 62), 37);
-    camera.position.copy(TARGET).addScaledVector(DIR, d);
-    camera.lookAt(TARGET);
+    const d = overviewDistance(aspect);
     if (scene.fog) {
       scene.fog.near = d + 10;
       scene.fog.far = d + 75;
     }
-    const c = controls.current;
     if (c) {
-      c.target.copy(TARGET);
       c.minDistance = d * 0.88;
       c.maxDistance = d * 1.12;
-      c.update();
+      c.enabled = false;
     }
-    idle.current.active = false;
-    idle.current.since = performance.now();
-  }, [camera, scene, size]);
 
-  // slow idle drift (about 1.5 degrees) that pauses on user input
-  useFrame(() => {
-    const c = controls.current;
-    const st = idle.current;
-    if (!c || st.dragging) return;
-    const now = performance.now();
-    if (!st.active) {
-      if (now - st.since < 2500) return;
-      st.active = true;
-      st.base = c.getAzimuthalAngle();
-      st.t0 = now;
+    const p1 = new THREE.Vector3();
+    const l1 = new THREE.Vector3();
+    if (pose) {
+      const dist = pose.dist * Math.min(2.2, Math.max(1, 1.25 / aspect));
+      l1.fromArray(pose.focus);
+      // keep the subject clear of the card: card sits left on wide screens, at the bottom on narrow ones
+      if (aspect > 1) l1.addScaledVector(RIGHT, -dist * 0.1);
+      else l1.y -= dist * 0.09;
+      p1.copy(l1).addScaledVector(DIR, dist);
+    } else {
+      l1.copy(TARGET);
+      p1.copy(TARGET).addScaledVector(DIR, d);
     }
-    c.setAzimuthalAngle(st.base + Math.sin((now - st.t0) * 0.00035) * 1.5 * DEG);
+
+    const resizeOnly = s.mounted && s.pose === pose;
+    const dur = !s.mounted || resizeOnly || reduced ? 0 : moveSeconds.current;
+    s.mounted = true;
+    s.pose = pose;
+    s.tween = { t: 0, dur, p0: camera.position.clone(), l0: s.look.clone(), p1, l1, free: !pose };
+    if (dur === 0) settle();
+    else onMoving(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera, scene, size, pose, reduced]);
+
+  useFrame((_, dt) => {
+    const c = controls.current;
+    const s = st.current;
+    const tw = s.tween;
+    if (tw) {
+      tw.t = Math.min(1, tw.t + Math.min(dt, 0.1) / tw.dur);
+      const k = ease(tw.t);
+      camera.position.lerpVectors(tw.p0, tw.p1, k);
+      s.look.lerpVectors(tw.l0, tw.l1, k);
+      camera.lookAt(s.look);
+      if (tw.t >= 1) settle();
+      return;
+    }
+    // slow idle drift (about 1.5 degrees) in Overview only; pauses on user input
+    if (!c || s.pose || s.dragging || reduced) return;
+    const now = performance.now();
+    if (!s.active) {
+      if (now - s.since < 2500) return;
+      s.active = true;
+      s.base = c.getAzimuthalAngle();
+      s.t0 = now;
+    }
+    c.setAzimuthalAngle(s.base + Math.sin((now - s.t0) * 0.00035) * 1.5 * DEG);
   });
 
   return (
@@ -109,12 +163,12 @@ const CameraRig = () => {
       minAzimuthAngle={AZIMUTH - 20 * DEG}
       maxAzimuthAngle={AZIMUTH + 20 * DEG}
       onStart={() => {
-        idle.current.dragging = true;
-        idle.current.active = false;
+        st.current.dragging = true;
+        st.current.active = false;
       }}
       onEnd={() => {
-        idle.current.dragging = false;
-        idle.current.since = performance.now();
+        st.current.dragging = false;
+        st.current.since = performance.now();
       }}
     />
   );
@@ -215,36 +269,110 @@ export default function VidaWorld({ tierName = "high", debug = false, onReady })
   const sim = useMemo(() => createSimulation({ seed: 20250117, maxActive: tier.agents }), [tier.agents]);
   const rigsRef = useRef(null);
 
+  // ---- hotspots + tour ----
+  const [active, setActive] = useState(null); // index into content.hotspots, or null = Overview
+  const [tour, setTour] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const pinEls = useRef([]);
+  const moveSeconds = useRef(MOVE_SECONDS);
+  const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  const last = content.hotspots.length - 1;
+  const pose = active == null ? null : HOTSPOT_POSES[content.hotspots[active].id];
+
+  const close = useCallback(() => {
+    moveSeconds.current = MOVE_SECONDS;
+    setTour(false);
+    setActive(null);
+  }, []);
+  const openPin = useCallback((i) => {
+    moveSeconds.current = MOVE_SECONDS;
+    setTour(false);
+    setActive(i);
+  }, []);
+  const startTour = useCallback(() => {
+    moveSeconds.current = TOUR_MOVE_SECONDS;
+    setTour(true);
+    setActive(0);
+  }, []);
+  const step = useCallback(
+    (dir) => {
+      if (active == null) return;
+      const next = active + dir;
+      if (next > last) close();
+      else if (next >= 0) {
+        moveSeconds.current = TOUR_MOVE_SECONDS;
+        setActive(next);
+      }
+    },
+    [active, last, close]
+  );
+
+  // the tour advances on its own; Prev / Next restart the clock
+  useEffect(() => {
+    if (!tour || active == null) return undefined;
+    const id = setTimeout(() => step(1), TOUR_STEP_MS);
+    return () => clearTimeout(id);
+  }, [tour, active, step]);
+
+  // Esc closes the card / stops the tour first (capture phase, so the page's
+  // "Esc = back to the homepage" only fires when nothing is open). Arrows drive the tour.
+  useEffect(() => {
+    if (active == null) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        close();
+      } else if (tour && e.key === "ArrowRight") step(1);
+      else if (tour && e.key === "ArrowLeft") step(-1);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [active, tour, close, step]);
+
   return (
-    <div className="vida-canvas" role="img" aria-label={SCENE_LABEL} data-testid="vida-world-canvas">
-      <Canvas
-        shadows={tier.shadows ? "soft" : false}
-        dpr={[1, tier.dpr]}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
-        camera={{ fov: FOV, near: 1, far: 400, position: [18, 14, 18] }}
-        onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.outputColorSpace = THREE.SRGBColorSpace;
-          requestAnimationFrame(() => onReady && onReady());
-        }}
-      >
-        <color attach="background" args={[PAL.bg]} />
-        <fog attach="fog" args={[PAL.bg, 44, 110]} />
-        <SimDriver sim={sim} debug={debug} />
-        <CameraRig />
-        <Lights sim={sim} shadows={tier.shadows} />
-        <Universe dustCount={tier.dust} />
-        <Platform sim={sim} ripples={tierName !== "low"} />
-        <Props sim={sim} />
-        <Agents sim={sim} tier={tier} rigsRef={rigsRef} />
-        <FaceScanFX sim={sim} rigsRef={rigsRef} simple={tierName === "low"} />
-        {tier.bloom && (
-          <EffectComposer multisampling={4}>
-            <Bloom mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.15} intensity={0.7} radius={0.7} />
-            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          </EffectComposer>
-        )}
-      </Canvas>
+    <div className="vida-stage">
+      <div className="vida-canvas" role="img" aria-label={SCENE_LABEL} data-testid="vida-world-canvas">
+        <Canvas
+          shadows={tier.shadows ? "soft" : false}
+          dpr={[1, tier.dpr]}
+          gl={{ antialias: true, powerPreference: "high-performance" }}
+          camera={{ fov: FOV, near: 1, far: 400, position: [18, 14, 18] }}
+          onCreated={({ gl }) => {
+            gl.toneMapping = THREE.ACESFilmicToneMapping;
+            gl.outputColorSpace = THREE.SRGBColorSpace;
+            requestAnimationFrame(() => onReady && onReady());
+          }}
+        >
+          <color attach="background" args={[PAL.bg]} />
+          <fog attach="fog" args={[PAL.bg, 44, 110]} />
+          <SimDriver sim={sim} debug={debug} />
+          <CameraRig pose={pose} moveSeconds={moveSeconds} reduced={reduced} onMoving={setMoving} />
+          <PinProjector pinEls={pinEls} />
+          <Lights sim={sim} shadows={tier.shadows} />
+          <Universe dustCount={tier.dust} />
+          <Platform sim={sim} ripples={tierName !== "low"} />
+          <Props sim={sim} />
+          <Agents sim={sim} tier={tier} rigsRef={rigsRef} />
+          <FaceScanFX sim={sim} rigsRef={rigsRef} simple={tierName === "low"} />
+          {tier.bloom && (
+            <EffectComposer multisampling={4}>
+              <Bloom mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.15} intensity={0.7} radius={0.7} />
+              <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+            </EffectComposer>
+          )}
+        </Canvas>
+      </div>
+      <HotspotLayer
+        active={active}
+        tour={tour}
+        moving={moving}
+        debug={debug}
+        pinEls={pinEls}
+        onOpen={openPin}
+        onClose={close}
+        onStep={step}
+        onStartTour={startTour}
+      />
       {debug && <DebugOverlay />}
     </div>
   );
