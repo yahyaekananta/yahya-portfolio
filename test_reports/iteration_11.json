@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only test of VIDA 3D world (Round 1). All requested checks passed: homepage has no three.js chunks and no errors; VIDA tile navigates to /world/vida (other tiles don't); canvas/loader/label OK; Back/Escape/browser back-forward/reload OK; simulation verified over 600 simulated seconds (single file, min dist 1.19, pool 14, max active 9, fraud ~25%, pass/reject keep increasing, barrier/door/staff cycles OK); tiers medium/low OK (low max 6 active); orbit limited, pan disabled, zoom clamped, no page scroll; mobile 390x844 OK; /about and nav regression OK; jest sim test passes.",
+  "backend_issues": {},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "VidaWorld camera on mobile 390x844",
+        "issue": "Default camera does not fit the platform on a portrait phone: right-hand buildings and the end of the teal lane are cropped off-screen (expected to be handled by Round 2 mobile fallback)",
+        "selector": "[data-testid='vida-world-canvas']",
+        "fix_priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "Homepage no console/page errors and no three/react-three/VidaWorld requests before click",
+    "VIDA tile -> /world/vida; Semaai/Kargo/Warung Pintar/itemku tiles do not navigate",
+    "Canvas role=img + aria-label, loader gets is-done, label visible, no error overlay",
+    "Back button and Escape -> /#companies with section at top; history back/forward; reload of /world/vida",
+    "Sim 600s: order gap>=1.1, min distance 1.19, pool=14, max active 9, fraud 20/81 and 11/43, passed+rejected keep increasing (max gap 14s), barrier opens/closes 56x, never open during fail, door opens per reject, staff idle->raise->point->idle",
+    "Screenshots during scan/pass/fail/point look correct (teal/coral, check ring, X ring, staff, door, buildings with amber windows); no text inside 3D scene",
+    "Orbit: azimuth ~0.40-1.10 rad, polar 0.79-1.13, distance 32.6-41.4, enablePan false, target constant; page not scrollable",
+    "tier=medium and tier=low load without errors; low max active = 6",
+    "Mobile tap VIDA tile -> canvas OK -> Back OK",
+    "/about renders, header Work/Projects/About links work, trail canvas present on / and /about, no FlowField drawImage error",
+    "Jest sim test passes (2/2)"
+  ],
+  "test_report_links": [],
+  "success_percentage": "frontend: ~98%",
+  "updated_files": [],
+  "action_item_for_main_agent": "None required. Optional: consider a mobile-portrait camera framing (fit the platform width) when Round 2 mobile fallback is built.",
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}

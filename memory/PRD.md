@@ -29,3 +29,15 @@
 - Sections: intro + bio + contacts card (WhatsApp wa.me/628997941041, email, LinkedIn, Dribbble yahyaeka), career timeline w/ logos, Tools (Figma, Mixpanel, Claude, Grok, ChatGPT, Gemini, Replit, Emergent, Vercel in public/images/tools), motto, hobbies, testimonials carousel (embla, photos in public/images/testimonials from old webflow page), Let's talk
 - Content in src/constants/about.js
 ## Next (Phase 2): page fade transition, share link previews (OG tags), active nav highlight; Phase 3: CV download, easy content updates
+
+## VIDA 3D world, "The Trust Gate" (Round 1 of the brief: DONE)
+Source brief: `prompt-emergent-vida-3d.md` (user upload). User chose to build in stages; poster image = `vida-2`.
+- Route `/world/vida` (lazy chunk; three.js is not in the homepage bundle). The VIDA tile in "Companies I've helped shape" is the link. Back button + Esc return to `/#companies`.
+- Stack: three + @react-three/fiber v9 + drei v10 + @react-three/postprocessing (React 19). Frontend only, fully procedural, no model/texture files.
+- Code: `frontend/src/worlds/vida/` -> `sim/` (pure simulation, paths, rng, jest test), `agents/` (createFigure, outfits, Agents), `scene/` (builders, Platform + Universe, Props), `fx/FaceScanFX`, `VidaWorld.jsx`, `palette.js`, `vida.css`; page `pages/VidaWorldPage.jsx`.
+- Built: single-file queue from the scanner curtain to the gate, face scan (mesh, liveness ring, ID hologram, beam), pass (check ring, barrier lifts, pass lane, dissolve) and fail (coral crack, cross ring, staff raises hand then points, reject lane, side door). Fraud = 1 in 4, never twice in a row; "Mask spoof" and "Fake ID" variants. 14 pooled rigs, 10 outfits, walk cycle, contour-line ground with ripples, quality tiers (`?tier=high|medium|low`), `?debug=1` overlay + `window.__vida`.
+- Deviations from the brief's numbers (for readability from the default camera): figures drawn at 1.45x; gate at x=4.9; kiosk on a bracket at (3.95,1.47,1.3); hologram at (3.25,1.08,1.95); staff at (0.45,3.1); reject lane/door extended to z=9.5/10.0 (platform edge); spawn point inside the booth at x=-8.
+- Test: `yarn test --watchAll=false src/worlds/vida/sim` (single file, min distance >= 1.0, fraud ratio, no stuck agent, constant pool).
+
+### Round 2 backlog (from the brief, not built yet)
+UI overlay + `vidaWorldContent` file with placeholders, 5 hotspots + camera presets, 60-second tour, "Hold the gate", "Join the queue", FLIP entry/exit transition with poster (`vida-2`), poster loading state, auto tier downgrade, mobile still + chips fallback, reduced-motion opt-in, "Read as text" / `?plain=1`, Pause/Play, Web Audio sound. Round 3 = polish pass.

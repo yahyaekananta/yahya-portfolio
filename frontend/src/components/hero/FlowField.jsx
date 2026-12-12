@@ -45,6 +45,8 @@ const FlowField = () => {
     };
 
     const draw = (t) => {
+      // the canvas can briefly measure 0x0 while the page is being swapped out
+      if (canvas.width < 1 || canvas.height < 1) return;
       const s = t * 0.001;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";

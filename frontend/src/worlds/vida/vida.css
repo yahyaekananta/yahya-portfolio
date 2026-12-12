@@ -1,0 +1,164 @@
+.vida-world {
+  --vida-bg: #050505;
+  --vida-teal: #12b886;
+  --vida-tile: #111111;
+  --vida-border: #222222;
+  --vida-text: #b8b8b8;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--vida-bg);
+  color: var(--vida-text);
+}
+
+.vida-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.vida-canvas canvas {
+  display: block;
+  touch-action: none;
+}
+
+.vida-chrome {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+  pointer-events: none;
+}
+
+.vida-back {
+  position: absolute;
+  left: 24px;
+  top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--vida-border);
+  background: rgba(17, 17, 17, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #e6e6e6;
+  font: inherit;
+  font-size: 14px;
+  pointer-events: auto;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.vida-back:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(26, 26, 26, 0.8);
+}
+
+.vida-back:active {
+  transform: scale(0.97);
+}
+
+.vida-back:focus-visible {
+  outline: 2px solid var(--vida-teal);
+  outline-offset: 3px;
+}
+
+.vida-label {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #8d8d8d;
+}
+
+.vida-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--vida-bg);
+  transition: opacity 0.7s ease;
+}
+
+.vida-loader.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vida-loader-bar {
+  position: relative;
+  width: 160px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #1c1c1c;
+}
+
+.vida-loader-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--vida-teal);
+  animation: vida-load 1.2s ease-in-out infinite;
+}
+
+.vida-loader-text {
+  font-size: 13px;
+  color: #8d8d8d;
+}
+
+@keyframes vida-load {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(260%); }
+}
+
+.vida-nogl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+}
+
+.vida-debug {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  max-height: 70vh;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--vida-border);
+  border-radius: 10px;
+  background: rgba(10, 10, 10, 0.82);
+  font: 11px/1.5 "Roboto Mono", ui-monospace, monospace;
+  color: #b8b8b8;
+  pointer-events: none;
+}
+
+.vida-debug td {
+  padding: 0 8px 0 0;
+}
+
+.vida-debug tr.off {
+  opacity: 0.35;
+}
+
+@media (max-width: 640px) {
+  .vida-back span { display: none; }
+  .vida-back { left: 16px; padding: 0 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vida-loader-bar::after { animation: none; width: 100%; }
+}

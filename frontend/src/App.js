@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import "lenis/dist/lenis.css";
 import "@/App.css";
 import "@/components/companies/companies.css";
@@ -11,6 +11,15 @@ import LandingPage from "@/pages/LandingPage";
 import AboutPage from "@/pages/AboutPage";
 import { initSmoothScroll } from "@/lib/smoothScroll";
 
+// 3D worlds are lazy: three.js never ships in the homepage bundle
+const VidaWorldPage = lazy(() => import("@/pages/VidaWorldPage"));
+
+// The Figma cursor trail belongs to the 2D pages only
+const CursorTrail = () => {
+  const { pathname } = useLocation();
+  return pathname.startsWith("/world") ? null : <FigmaTrail />;
+};
+
 function App() {
   useEffect(() => initSmoothScroll(), []);
 
@@ -18,10 +27,18 @@ function App() {
     <div className="App">
       <BrowserRouter>
         <ScrollManager />
-        <FigmaTrail />
+        <CursorTrail />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route
+            path="/world/vida"
+            element={
+              <Suspense fallback={<div className="world-fallback" />}>
+                <VidaWorldPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<LandingPage />} />
         </Routes>
       </BrowserRouter>

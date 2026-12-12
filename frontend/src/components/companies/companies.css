@@ -287,3 +287,18 @@
     transition: none;
   }
 }
+
+/* A company tile that opens its 3D world: the whole tile is the link */
+.logo-world-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.logo-world-link:focus-visible {
+  outline: 2px solid #12b886;
+  outline-offset: -2px;
+}

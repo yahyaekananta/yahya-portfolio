@@ -10,7 +10,7 @@ import { ReactComponent as WarungPintarLogo } from "@/assets/logos/warungpintar.
 import { ReactComponent as ItemkuLogo } from "@/assets/logos/itemku.svg";
 
 const LOGOS = [
-  { key: "vida", name: "VIDA", Logo: VidaLogo },
+  { key: "vida", name: "VIDA", Logo: VidaLogo, world: "/world/vida" },
   { key: "semaai", name: "Semaai", Logo: SemaaiLogo },
   { key: "kargo", name: "Kargo", Logo: KargoLogo },
   { key: "warungpintar", name: "Warung Pintar", Logo: WarungPintarLogo },
@@ -27,7 +27,18 @@ const LogoCard = ({ item, index, active, onToggle, onLeave }) => {
       onPointerLeave={(e) => e.pointerType === "mouse" && onLeave()}
       data-testid={`${COMPANIES.card}-${item.key}`}
     >
-      <Logo className="logo-svg" role="img" aria-label={item.name} focusable="false" />
+      {item.world ? (
+        <Link
+          to={item.world}
+          className="logo-world-link"
+          aria-label={`Enter the ${item.name} 3D world`}
+          data-testid={`${COMPANIES.worldLink}-${item.key}`}
+        >
+          <Logo className="logo-svg" role="img" aria-label={item.name} focusable="false" />
+        </Link>
+      ) : (
+        <Logo className="logo-svg" role="img" aria-label={item.name} focusable="false" />
+      )}
     </li>
   );
 };

@@ -16,3 +16,4 @@ export * from './home';
 export * from './companies';
 export * from './products';
 export * from './about';
+export * from './vidaWorld';

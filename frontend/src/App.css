@@ -441,3 +441,11 @@ body,
     transform: translateX(-50%);
   }
 }
+
+/* shown for a moment while a lazy 3D world chunk loads */
+.world-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #050505;
+}
