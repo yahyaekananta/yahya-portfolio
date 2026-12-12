@@ -1,0 +1,18 @@
+[
+  {
+    "content": "Create HowItWorksFX.jsx: looping 3-panel holographic demo (ID document, liveness, device) with scan line + checkmarks",
+    "status": "completed"
+  },
+  {
+    "content": "Re-point 'how it works' hotspot pose to frame the verification gate / demo panels",
+    "status": "completed"
+  },
+  {
+    "content": "Wire HowItWorksFX into VidaWorld canvas, gated by active 'how' hotspot",
+    "status": "completed"
+  },
+  {
+    "content": "Compile check (esbuild) and screenshot verification on /world/vida",
+    "status": "completed"
+  }
+]

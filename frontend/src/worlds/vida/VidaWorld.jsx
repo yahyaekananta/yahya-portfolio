@@ -12,6 +12,7 @@ import { Platform, Universe } from "./scene/Platform";
 import { Props } from "./scene/Props";
 import { Agents } from "./agents/Agents";
 import { FaceScanFX } from "./fx/FaceScanFX";
+import { HowItWorksFX } from "./fx/HowItWorksFX";
 import { HotspotLayer, PinProjector } from "./ui/Hotspots";
 import { HOTSPOT_POSES, MOVE_SECONDS, TOUR_MOVE_SECONDS, TOUR_STEP_MS } from "./ui/hotspotPoses";
 import { vidaWorldContent as content } from "./vidaWorldContent";
@@ -278,6 +279,7 @@ export default function VidaWorld({ tierName = "high", debug = false, onReady })
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const last = content.hotspots.length - 1;
   const pose = active == null ? null : HOTSPOT_POSES[content.hotspots[active].id];
+  const howActive = active != null && content.hotspots[active].id === "how";
 
   const close = useCallback(() => {
     moveSeconds.current = MOVE_SECONDS;
@@ -354,6 +356,7 @@ export default function VidaWorld({ tierName = "high", debug = false, onReady })
           <Props sim={sim} />
           <Agents sim={sim} tier={tier} rigsRef={rigsRef} />
           <FaceScanFX sim={sim} rigsRef={rigsRef} simple={tierName === "low"} />
+          <HowItWorksFX active={howActive} reduced={reduced} />
           {tier.bloom && (
             <EffectComposer multisampling={4}>
               <Bloom mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.15} intensity={0.7} radius={0.7} />
