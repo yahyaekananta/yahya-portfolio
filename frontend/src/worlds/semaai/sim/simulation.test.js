@@ -8,8 +8,8 @@ const MAIN = ["NEED", "NOTICE", "CONSULT", "ORDER", "PICK", "LOAD", "DELIVER", "
 const FULL = MAIN.join(",");
 const DIRECT = "NEED,NOTICE,CONSULT,HAND_OVER,APPLY,RECOVER";
 
-function run(seed, steps = STEPS) {
-  const sim = createSimulation({ seed });
+function run(seed, steps = STEPS, opts = {}) {
+  const sim = createSimulation({ seed, ...opts });
   const out = {
     minPair: Infinity, minTruckWalker: Infinity, maxStall: 0, maxNeedAge: 0, maxActive: 0, maxSick: 0,
     crateErrors: 0, resErrors: 0, poolErrors: 0, typeRepeats: 0, plotRepeats: 0, orderErrors: [], unhealthyEnd: 0,
@@ -40,6 +40,7 @@ function run(seed, steps = STEPS) {
     sim.tick();
     const ag = sim.agents;
     if (ag.length !== agentCount || sim.crates.length !== CRATE_COUNT || sim.plots.length !== 3) out.poolErrors++;
+    out.agents = ag.length;
 
     for (let i = 0; i < ag.length; i++) {
       const a = ag[i];
@@ -172,5 +173,41 @@ describe("Semaai simulation", () => {
 
   test("at least 12 full loops in 20 minutes", () => {
     expect(r.done).toBeGreaterThanOrEqual(12);
+  });
+
+  test("lite mode (LOW tier: 5 figures, 2 plots) keeps every guarantee", () => {
+    const l = run(seed, STEPS, { lite: true });
+    // eslint-disable-next-line no-console
+    console.log(`[semaai sim lite] agents ${l.agents}, loops ${l.done} (ordered ${l.ordered}), min agent distance ${l.minPair.toFixed(3)}, min truck-walker ${l.minTruckWalker.toFixed(3)}, longest need ${l.maxNeedAge.toFixed(1)} s`);
+    expect(l.agents).toBe(5);
+    expect(l.minPair).toBeGreaterThanOrEqual(0.6);
+    expect(l.minTruckWalker).toBeGreaterThanOrEqual(1.0);
+    expect(l.stats.separations).toBe(0);
+    expect(l.stats.watchdog).toBe(0);
+    expect(l.orderErrors).toEqual([]);
+    expect(l.crateErrors).toBe(0);
+    expect(l.resErrors).toBe(0);
+    expect(l.poolErrors).toBe(0);
+    expect(l.typeRepeats).toBe(0);
+    expect(l.maxActive).toBeLessThanOrEqual(2);
+    expect(l.ordered).toBeGreaterThan(0);
+    expect(l.done).toBeGreaterThanOrEqual(12);
+  });
+
+  test("a visitor's restock trigger runs the asked need, and is refused while a loop is running", () => {
+    const sim = createSimulation({ seed: 5 });
+    const started = [];
+    sim.on("NEED", (need) => started.push(need));
+    for (let i = 0; i < 60; i++) sim.tick(); // t = 1 s, before the first scheduled need
+    expect(sim.director.trigger("seed", 0)).toBe(true);
+    expect(sim.director.trigger("pest", 1)).toBe(false);
+    for (let i = 0; i < 30; i++) sim.tick();
+    expect(started.length).toBe(1);
+    expect(started[0].typeName).toBe("seed");
+    expect(started[0].plot).toBe(0);
+    expect(sim.director.trigger("pest", 1)).toBe(false);
+    let n = 0;
+    while (!started[0].done && n++ < 60 * 400) sim.tick();
+    expect(started[0].done).toBe(true);
   });
 });

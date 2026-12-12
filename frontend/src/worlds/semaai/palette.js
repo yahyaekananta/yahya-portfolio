@@ -51,7 +51,7 @@ export const CRATE_COLORS = [PAL.crateGreen, PAL.orange, PAL.sack];
 export const FIG = 1.3;
 
 export const TIERS = {
-  high: { dpr: 2, shadows: true, shadowMap: 1024, bloom: true, fireflies: 56, dust: 120 },
-  medium: { dpr: 1.5, shadows: false, shadowMap: 1024, bloom: false, fireflies: 44, dust: 70 },
-  low: { dpr: 1, shadows: false, shadowMap: 512, bloom: false, fireflies: 40, dust: 0 },
+  high: { dpr: 2, shadows: true, shadowMap: 1024, bloom: true, fireflies: 56, dust: 120, ripples: true, lite: false },
+  medium: { dpr: 1.5, shadows: false, shadowMap: 1024, bloom: false, fireflies: 44, dust: 70, ripples: true, lite: false },
+  low: { dpr: 1, shadows: false, shadowMap: 512, bloom: false, fireflies: 40, dust: 0, ripples: false, lite: true },
 };

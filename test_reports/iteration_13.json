@@ -1,0 +1,66 @@
+{
+  "summary": "Frontend-only test of Semaai world (/world/semaai) at 1920/1280 desktop (tier=medium), 390/360/412 mobile, 768 touch, reduced-motion, plus homepage navigation and VIDA regression. Nearly all requested behaviours pass with no console errors. One real layout bug: on short mobile viewports the step-7 tour sheet clips the Back/Finish buttons behind the bottom bar.",
+  "backend_issues": {},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "CoachmarkTour bottom sheet (step 7 'What I worked on', still mode)",
+        "issue": "Sheet is capped at max-height 46vh with overflow-y:auto. Step 7 content (draft chips + case-study pill + dots + actions) is taller, so Skip/Back/Finish are clipped or hidden under the bottom bar unless the user scrolls inside the card. At 390x800 the Finish button is partly clipped (button bottom 742 vs bar top 736). At 360x640 Back/Finish are not visible at all (button bottom 694 vs bar top 576). Fine at 390x844 and 412x915. User can still leave via the X, Esc, or the dots, but Finish is not reachable without inner scroll.",
+        "selector": ".cm-card.is-sheet, [data-testid=semaai-coachmark-next], [data-testid=semaai-coachmark-back]",
+        "fix_priority": "MEDIUM"
+      },
+      {
+        "component": "CoachmarkTour mobile tap targets",
+        "issue": "Dots are 24x28, and Skip/Back/Next are 36px tall, close button 32x32, case-study pill 36px. These are under the 44px touch guideline. The mobile 3D figure-list chips are 32px tall.",
+        "selector": "[data-testid^=semaai-coachmark-dot-], [data-testid=semaai-coachmark-close]",
+        "fix_priority": "LOW"
+      },
+      {
+        "component": "Reduced-motion label (not reproduced)",
+        "issue": "In one run, emulate_media(reduce) at 1280 showed 'Load 3D' instead of 'Play animation'. A clean re-run showed 'Play animation' correctly. Possibly a race or an earlier-viewport effect in the test harness; not confirmed.",
+        "selector": "[data-testid=semaai-load-3d]",
+        "fix_priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "flow": "Coachmark title uses a grey-to-white text gradient (linear-gradient 90deg #6e6e6e to #fff, transparent text colour). The left words look dimmed or like a mid-fade, e.g. 'Farmers' is grey and 'need it now' is white.",
+        "issue": "Looks like a rendering glitch to users and lowers contrast on the first words.",
+        "affected_selectors": ["[data-testid=semaai-coachmark-title]"]
+      },
+      {
+        "flow": "Pin card 'Take the full tour'",
+        "issue": "It starts the tour at Step 1 of 7, not at the stop that was opened. This may be intended.",
+        "affected_selectors": ["[data-testid=semaai-coachmark-full-tour]"]
+      },
+      {
+        "flow": "Mobile 3D (Load 3D at 390): the island is cropped (warehouse cut off at the left) and the figure-list chips stay visible at the top because focus stays on them after the tap.",
+        "issue": "Cosmetic only.",
+        "affected_selectors": ["[data-testid=semaai-figure-list]"]
+      }
+    ]
+  },
+  "passed_tests": [
+    "Homepage Semaai card (companies-logo-card-semaai) navigates to /world/semaai",
+    "Desktop 1920x800 and 1280x800 tier=medium: canvas present, welcome coachmark on first visit, Start gives 'Step 1 of 7'",
+    "Tour Next/Back, ArrowRight/ArrowLeft, Home/End, dots jump; step 7 shows DRAFT chips and Finish; Finish/Esc/Skip/X close, label becomes 'Replay tour', explore hint shows, localStorage keys set, welcome not shown after reload",
+    "Esc priority: tour, info drawer, Try-it panel, pin card and inspect tooltip each close on Esc and stay on /world/semaai; Esc with nothing open goes to /#companies",
+    "Pin shop opens a single card with 'Take the full tour'; the link starts the 7-step tour",
+    "Keyboard inspect: figure-0 and figure-truck on Enter show role plus activity ('FARMER: ...', 'DELIVERY TRUCK: Waiting at the warehouse dock'); Esc closes",
+    "Try it: panel opens; need starts the stepper; a second need shows 'A restock is already running'; Pay later aria-checked toggles; closes with X and Esc",
+    "Pause aria-pressed/label toggle (Pause scene/Play scene); sound aria-pressed toggle; no console errors",
+    "Info drawer opens and closes with X and Esc; placeholders and semaai.com source link present; case-study pill disabled 'Case study coming soon'",
+    "'Read as text' shows the article with 7 h2s and no canvas; 'Back to the 3D world' returns; ?plain=1 shows the article directly",
+    "390x800: still mode, no canvas, tour bottom sheet works through all 7 steps, 3-card restock sequence works, Load 3D loads the canvas, no horizontal overflow",
+    "768x900 with touch emulation (coarse pointer): still mode, tour and Load 3D work, no overflow",
+    "prefers-reduced-motion at 1280: still mode with 'Play animation', which loads the canvas on click",
+    "/world/vida at tier=low: canvas, pins and tour button render; homepage and VIDA show no console errors"
+  ],
+  "test_report_links": [],
+  "success_percentage": "backend: N/A (frontend only), frontend: about 93%",
+  "updated_files": [],
+  "action_item_for_main_agent": "1) Fix the step-7 mobile sheet: the actions row (Skip/Back/Next or Finish) should always be visible, e.g. a sticky footer inside the sheet, a taller max-height on short viewports, or a more compact step-7 layout. It is currently clipped at 390x800 and hidden at 360x640. 2) Optionally raise mobile tap targets (dots, close, tour buttons) toward 44px. 3) Optionally check the coachmark title gradient legibility and decide whether the pin card's 'Take the full tour' should start at the opened stop. 4) Headless WebGL ran at about 1-2 fps, and the Try it stepper advanced slowly (still on step 1 after about 5 seconds), so full stepper completion was not verified.",
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}

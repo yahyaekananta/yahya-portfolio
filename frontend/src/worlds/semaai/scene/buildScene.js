@@ -1,10 +1,13 @@
 // Static diorama: platform, road, warehouse, Toko Tani, plots, sign and decor.
 // Everything is procedural clay; no text, letters or logos anywhere in 3D.
 import * as THREE from "three";
-import { clay, glow, rbox, put, merge, bakeStatic } from "../../_shared/builders";
+import { clay, glow, rbox as rboxHi, put, merge, bakeStatic } from "../../_shared/builders";
 import { clayTexture, guardShader, boxUV } from "../../_shared/clay";
 import { PAL, CRATE_COLORS } from "../palette";
 import { L } from "../sim/layout";
+
+// low-segment rounded box: 108 triangles instead of 300 (the world has a 60k triangle budget)
+const rbox = (w, h, d, r = 0.05, seg = 1) => rboxHi(w, h, d, r, seg);
 
 const NOISE = `
 float sHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -64,20 +67,20 @@ function grassMaterial() {
 }
 
 const crateGeo = () => rbox(0.42, 0.3, 0.36, 0.05);
-const sackGeo = () => rbox(0.44, 0.26, 0.34, 0.11, 3);
+const sackGeo = () => rbox(0.44, 0.26, 0.34, 0.11, 2);
 export const crateGeometry = (color) => (color === 2 ? sackGeo() : crateGeo());
 
 function sproutGeometry() {
-  const stem = new THREE.CylinderGeometry(0.012, 0.02, 0.13, 6).translate(0, 0.065, 0);
-  const leaf = (sx) => new THREE.SphereGeometry(0.075, 8, 6).scale(1, 0.16, 0.5).rotateZ(sx * 0.7).translate(sx * 0.055, 0.15, 0);
-  const tip = new THREE.SphereGeometry(0.03, 6, 5).scale(0.6, 1.3, 0.6).translate(0, 0.16, 0);
-  return merge([stem, leaf(1), leaf(-1), tip]);
+  // 24 triangles: an open 4-sided stem and two flattened octahedron leaves
+  const stem = new THREE.CylinderGeometry(0.012, 0.02, 0.13, 4, 1, true).translate(0, 0.065, 0);
+  const leaf = (sx) => new THREE.OctahedronGeometry(0.085, 0).scale(1, 0.2, 0.5).rotateZ(sx * 0.7).translate(sx * 0.06, 0.15, 0);
+  return merge([stem, leaf(1), leaf(-1)]);
 }
 
 function tree(parent, x, z, s = 1) {
-  put(parent, new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 0.6 * s, 8), clay(PAL.woodDark), x, 0.3 * s, z);
-  put(parent, new THREE.SphereGeometry(0.42 * s, 14, 10).scale(1, 0.9, 1), clay(PAL.grassDark), x, 0.85 * s, z);
-  put(parent, new THREE.SphereGeometry(0.28 * s, 12, 9), clay(PAL.awningGreen), x + 0.12 * s, 1.2 * s, z + 0.05 * s);
+  put(parent, new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 0.6 * s, 6, 1, true), clay(PAL.woodDark), x, 0.3 * s, z);
+  put(parent, new THREE.SphereGeometry(0.42 * s, 9, 6).scale(1, 0.9, 1), clay(PAL.grassDark), x, 0.85 * s, z);
+  put(parent, new THREE.SphereGeometry(0.28 * s, 8, 5), clay(PAL.awningGreen), x + 0.12 * s, 1.2 * s, z + 0.05 * s);
 }
 
 export function buildScene() {
@@ -86,9 +89,9 @@ export function buildScene() {
   const C = (hex) => clay(hex);
 
   // ---- platform ----
-  put(root, new THREE.CylinderGeometry(L.platformR, L.platformR - 0.5, 0.8, 96), C(PAL.platformSide), 0, -0.42, 0, { cast: false });
-  put(root, new THREE.TorusGeometry(L.platformR - 0.06, 0.13, 10, 96).rotateX(Math.PI / 2), C(PAL.platformRim), 0, -0.02, 0, { cast: false });
-  const top = new THREE.Mesh(boxUV(new THREE.CircleGeometry(L.platformR - 0.12, 96).rotateX(-Math.PI / 2)), grass.material);
+  put(root, new THREE.CylinderGeometry(L.platformR, L.platformR - 0.5, 0.8, 72, 1, true), C(PAL.platformSide), 0, -0.42, 0, { cast: false });
+  put(root, new THREE.TorusGeometry(L.platformR - 0.06, 0.13, 6, 72).rotateX(Math.PI / 2), C(PAL.platformRim), 0, -0.02, 0, { cast: false });
+  const top = new THREE.Mesh(boxUV(new THREE.CircleGeometry(L.platformR - 0.12, 72).rotateX(-Math.PI / 2)), grass.material);
   top.position.y = 0.005;
   top.receiveShadow = true;
   top.userData.dynamic = true;
@@ -180,7 +183,7 @@ export function buildScene() {
     const slat = put(root, rbox(slatW, 0.07, 1.0, 0.03), mat, x, sh.h + 0.02, -2.62);
     slat.rotation.x = 0.33;
     // the slat ends in a half-round, lying in the awning's own slope
-    const sc = put(root, new THREE.CylinderGeometry(slatW / 2, slatW / 2, 0.07, 20), mat, x, sh.h + 0.02 - 0.5 * Math.sin(0.33), -2.62 + 0.5 * Math.cos(0.33));
+    const sc = put(root, new THREE.CylinderGeometry(slatW / 2, slatW / 2, 0.07, 14), mat, x, sh.h + 0.02 - 0.5 * Math.sin(0.33), -2.62 + 0.5 * Math.cos(0.33));
     sc.rotation.x = 0.33;
   }
 
@@ -224,13 +227,13 @@ export function buildScene() {
   // ---- decor: small trees, stones, grass tufts (nothing blocks the story) ----
   [[-3.2, -8.6, 1.1], [0.6, -9.6, 0.9], [7.4, -8.2, 1.2], [10.2, -5.6, 0.9], [-11.0, 3.6, 0.8], [-6.6, 9.2, 0.7], [11.4, 1.9, 0.6]].forEach(([x, z, s]) => tree(root, x, z, s));
   [[-4.6, -7.2, 0.3], [9.0, -6.6, 0.22], [-8.4, 6.2, 0.26], [-2.2, 7.6, 0.2], [11.2, -1.9 - 2.2, 0.2]].forEach(([x, z, r]) =>
-    put(root, new THREE.SphereGeometry(r, 10, 8).scale(1.2, 0.6, 1), C(PAL.concrete), x, r * 0.3, z)
+    put(root, new THREE.SphereGeometry(r, 7, 5).scale(1.2, 0.6, 1), C(PAL.concrete), x, r * 0.3, z)
   );
 
   bakeStatic(root);
 
   // grass tufts: one instanced mesh
-  const tufts = new THREE.InstancedMesh(sproutGeometry(), C(PAL.seedling), 70);
+  const tufts = new THREE.InstancedMesh(sproutGeometry(), C(PAL.seedling), 56);
   let seed = 9;
   const rnd = () => {
     seed = (seed * 16807) % 2147483647;
@@ -245,7 +248,7 @@ export function buildScene() {
     (x > 5.6 && x < 10.4 && z < -1.5 && z > -4.0);
   const d = new THREE.Object3D();
   let n = 0;
-  while (n < 70) {
+  while (n < 56) {
     const x = (rnd() * 2 - 1) * L.platformR;
     const z = (rnd() * 2 - 1) * L.platformR;
     if (blocked(x, z)) continue;
@@ -255,7 +258,6 @@ export function buildScene() {
     d.updateMatrix();
     tufts.setMatrixAt(n++, d.matrix);
   }
-  tufts.castShadow = true;
   root.add(tufts);
 
   return { root, grass, soils, sproutGeometry };

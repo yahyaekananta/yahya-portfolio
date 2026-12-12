@@ -1,30 +1,18 @@
 [
   {
-    "content": "materials/clay.js + palette + builders (clay grain, makeClay, glow, pools, box UVs, bevelled arch)",
-    "status": "in_progress"
+    "content": "Round 2 content file, coachmark tour, beacons, pins and inspect",
+    "status": "completed"
   },
   {
-    "content": "VidaWorld: studio IBL, lights, fog, contact shadows, point lights, post-processing",
-    "status": "pending"
+    "content": "Controls: pause, pay-later switch, restock trigger, lazy sound",
+    "status": "completed"
   },
   {
-    "content": "Platform: bevelled base, soft topographic texture, vignette",
-    "status": "pending"
+    "content": "Fallbacks: still-image tour, reduced motion, plain text, tiers and auto-downgrade",
+    "status": "completed"
   },
   {
-    "content": "Props: arches, curtain shader, lanes, buildings, windows, awning, exit door, barrier, kiosk, pools/blobs",
-    "status": "pending"
-  },
-  {
-    "content": "FaceScanFX: face shell, landmarks, scan ring, hologram card + beam, fail look",
-    "status": "pending"
-  },
-  {
-    "content": "HowItWorksFX icon-only plaques + HTML chips in the How card",
-    "status": "pending"
-  },
-  {
-    "content": "Verify: sim test, compile, screenshots of each area, draw calls/tris, medium/low tiers, My part copy",
-    "status": "pending"
+    "content": "Testing agent pass and fix all findings (mobile sheet, touch targets, title contrast, phone framing)",
+    "status": "completed"
   }
 ]

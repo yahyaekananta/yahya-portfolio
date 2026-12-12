@@ -1,13 +1,14 @@
 // Everything that moves besides the people: truck, pooled crates, crops, phone, order beam,
 // ripples, fireflies and sparkles. Built once; update() only reads the simulation.
 import * as THREE from "three";
-import { clay, glow, rbox, put } from "../../_shared/builders";
+import { clay, glow, rbox as rboxHi, put, bakeStatic } from "../../_shared/builders";
 import { radialTexture, blob, fxLayer } from "../../_shared/clay";
 import { PAL, CRATE_COLORS, FIG } from "../palette";
 import { L } from "../sim/layout";
 import { T } from "../sim/timings";
 import { crateGeometry } from "./buildScene";
 
+const rbox = (w, h, d, r = 0.05, seg = 1) => rboxHi(w, h, d, r, seg);
 const additive = (color, opacity = 1, map = null) =>
   new THREE.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -43,7 +44,7 @@ function buildTruck(tier) {
   }
   put(inner, rbox(0.1, 0.16, 1.4, 0.04), dark, 1.5, 0.5, 0); // bumper
   // wheels roll with the distance travelled
-  const wheelGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.2, 18).rotateX(Math.PI / 2);
+  const wheelGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.2, 14).rotateX(Math.PI / 2);
   const hubGeo = rbox(0.34, 0.07, 0.22, 0.02);
   const wheels = [];
   for (const x of [-0.95, 0.95]) {
@@ -52,6 +53,7 @@ function buildTruck(tier) {
       w.position.set(x, 0.27, s * 0.62);
       put(w, wheelGeo, clay(PAL.tire));
       put(w, hubGeo, clay(PAL.concrete), 0, 0, 0, { cast: false });
+      w.userData.dynamic = true;
       inner.add(w);
       wheels.push(w);
     }
@@ -60,7 +62,7 @@ function buildTruck(tier) {
   const headMat = new THREE.MeshBasicMaterial({ color: PAL.amber, toneMapped: false });
   const tailMat = new THREE.MeshBasicMaterial({ color: PAL.amber, toneMapped: false });
   for (const s of [-1, 1]) {
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), headMat);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), headMat);
     h.position.set(1.53, 0.66, s * 0.46);
     inner.add(h);
     const t = new THREE.Mesh(rbox(0.05, 0.1, 0.12, 0.02), tailMat);
@@ -85,11 +87,12 @@ function buildTruck(tier) {
     g.add(b);
   }
   inner.traverse((m) => {
-    if (m.isMesh && !m.material.isMeshBasicMaterial && !m.material.transparent) m.castShadow = true;
+    if (m.isMesh) m.castShadow = !m.material.isMeshBasicMaterial && !m.material.transparent;
   });
+  bakeStatic(inner); // one mesh per material; the wheels stay separate so they can roll
   // exhaust / dust puffs (6, pooled)
   const puffs = [];
-  const puffGeo = new THREE.SphereGeometry(1, 10, 8);
+  const puffGeo = new THREE.SphereGeometry(1, 7, 5);
   for (let i = 0; i < 6; i++) {
     const p = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color: "#B9B0A4", transparent: true, opacity: 0, depthWrite: false }));
     fxLayer(p);
@@ -113,7 +116,7 @@ export function createDynamics(sim, scene, tier, reduced) {
   // ---------- crates (12 pooled meshes; they only ever move) ----------
   const crates = sim.crates.map((c) => {
     const m = new THREE.Mesh(crateGeometry(c.color), clay(CRATE_COLORS[c.color]));
-    m.castShadow = true;
+    m.castShadow = false;
     root.add(m);
     return { m, at: null, hop: 1, init: false };
   });
@@ -147,7 +150,6 @@ export function createDynamics(sim, scene, tier, reduced) {
   // ---------- crops: 3 plots x 36 seedlings in one InstancedMesh ----------
   const PER = 36;
   const sprouts = new THREE.InstancedMesh(scene.sproutGeometry(), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, metalness: 0 }), PER * 3);
-  sprouts.castShadow = true;
   sprouts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   root.add(sprouts);
   const specks = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 5), clay("#2A2418"), 18);
@@ -448,7 +450,6 @@ export function createDynamics(sim, scene, tier, reduced) {
     halo.scale.setScalar(0.9 + pulse * 1.3);
     halo.material.opacity = 0.25 + pulse * 0.5;
     const showing = (ph.mode === "advice" || ph.mode === "order") && age < 4.2;
-    const pop = (delay) => (showing ? Math.max(0, Math.min(1, (age - delay) / 0.25)) * Math.min(1, (4.2 - age) / 0.3) : 0);
     const adviceAge = ph.mode === "order" ? age + 2.7 : age; // the order tap follows the advice
     const popA = (delay) => (showing ? Math.max(0, Math.min(1, (adviceAge - delay) / 0.25)) * Math.min(1, (4.2 - age) / 0.3) : 0);
     for (let k = 0; k < 3; k++) {
@@ -457,7 +458,12 @@ export function createDynamics(sim, scene, tier, reduced) {
     }
     arrow.scale.setScalar(popA(0.55));
     bubble.position.y = 2.0 + Math.sin(time * 2) * 0.02;
-    bubble.visible = showing && pop(0) >= 0;
+    bubble.visible = showing;
+    for (let k = 0; k < 3; k++) {
+      needIcons[k].visible = needIcons[k].scale.x > 0.001;
+      prodIcons[k].visible = prodIcons[k].scale.x > 0.001;
+    }
+    arrow.visible = arrow.scale.x > 0.001;
 
     // ----- ledger -----
     const lAge = time - sim.ledger.pulse;

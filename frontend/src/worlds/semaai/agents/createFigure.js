@@ -1,30 +1,31 @@
 // Procedural clay figure for the Semaai world (no model files). One rig = one Group with
 // pivoted parts; every pose is a small set of joint targets blended over about 0.25 s.
 import * as THREE from "three";
-import { clay, glow, rbox, put, paint, merge } from "../../_shared/builders";
+import { clay, glow, rbox as rboxHi, put, paint, merge } from "../../_shared/builders";
 import { blob } from "../../_shared/clay";
 import { PAL, FIG } from "../palette";
 
+const rbox = (w, h, d, r = 0.05, seg = 1) => rboxHi(w, h, d, r, seg);
 const G = {};
 function geos() {
   if (G.head) return G;
-  G.head = new THREE.SphereGeometry(0.19, 22, 16).scale(1, 0.93, 1);
-  G.leg = new THREE.CapsuleGeometry(0.075, 0.2, 4, 10).translate(0, -0.14, 0);
-  G.cuff = new THREE.CylinderGeometry(0.088, 0.088, 0.05, 12);
+  G.head = new THREE.SphereGeometry(0.19, 14, 10).scale(1, 0.93, 1);
+  G.leg = new THREE.CapsuleGeometry(0.075, 0.2, 3, 8).translate(0, -0.14, 0);
+  G.cuff = new THREE.CylinderGeometry(0.088, 0.088, 0.05, 8, 1, true);
   G.foot = rbox(0.13, 0.07, 0.21, 0.03);
-  G.chest = new THREE.CapsuleGeometry(0.165, 0.24, 6, 16).scale(1.08, 1, 0.82);
-  G.skirt = new THREE.CylinderGeometry(0.172, 0.215, 0.24, 18).scale(1, 1, 0.82);
-  G.sash = new THREE.TorusGeometry(0.187, 0.028, 8, 22).rotateX(Math.PI / 2).scale(1, 1, 0.82);
-  G.vest = new THREE.CapsuleGeometry(0.18, 0.17, 6, 16).scale(1.08, 1, 0.84);
-  G.stripe = new THREE.TorusGeometry(0.196, 0.017, 6, 22).rotateX(Math.PI / 2).scale(1, 1, 0.84);
+  G.chest = new THREE.CapsuleGeometry(0.165, 0.24, 4, 12).scale(1.08, 1, 0.82);
+  G.skirt = new THREE.CylinderGeometry(0.172, 0.215, 0.24, 12, 1, true).scale(1, 1, 0.82);
+  G.sash = new THREE.TorusGeometry(0.187, 0.028, 5, 14).rotateX(Math.PI / 2).scale(1, 1, 0.82);
+  G.vest = new THREE.CapsuleGeometry(0.18, 0.17, 4, 12).scale(1.08, 1, 0.84);
+  G.stripe = new THREE.TorusGeometry(0.196, 0.017, 4, 14).rotateX(Math.PI / 2).scale(1, 1, 0.84);
   G.apron = rbox(0.27, 0.36, 0.03, 0.012);
   G.pocket = rbox(0.13, 0.085, 0.02, 0.008);
-  G.arm = new THREE.CapsuleGeometry(0.055, 0.22, 4, 10).translate(0, -0.13, 0);
-  G.hand = new THREE.SphereGeometry(0.062, 12, 10);
-  G.glove = new THREE.SphereGeometry(0.07, 12, 10);
-  G.hat = new THREE.ConeGeometry(0.37, 0.2, 26);
-  G.hatRim = new THREE.TorusGeometry(0.355, 0.018, 6, 26).rotateX(Math.PI / 2);
-  G.cap = new THREE.SphereGeometry(0.2, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1);
+  G.arm = new THREE.CapsuleGeometry(0.055, 0.22, 3, 8).translate(0, -0.13, 0);
+  G.hand = new THREE.SphereGeometry(0.062, 8, 6);
+  G.glove = new THREE.SphereGeometry(0.07, 8, 6);
+  G.hat = new THREE.ConeGeometry(0.37, 0.2, 18);
+  G.hatRim = new THREE.TorusGeometry(0.355, 0.018, 4, 18).rotateX(Math.PI / 2);
+  G.cap = new THREE.SphereGeometry(0.2, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1);
   G.brim = rbox(0.24, 0.025, 0.16, 0.01);
   G.bag = rbox(0.16, 0.18, 0.08, 0.03);
   // hand props
@@ -43,13 +44,13 @@ function geos() {
   G.screen = new THREE.PlaneGeometry(0.066, 0.125);
   G.pen = new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6);
   G.bigSack = rbox(0.34, 0.22, 0.24, 0.08);
-  G.ring = new THREE.TorusGeometry(0.2, 0.022, 8, 28).rotateX(Math.PI / 2);
+  G.ring = new THREE.TorusGeometry(0.2, 0.022, 5, 20).rotateX(Math.PI / 2);
   return G;
 }
 
 // Fuses the visible clay meshes of one pivot group into a single vertex-coloured mesh
 // (one draw call per joint instead of one per part). Hidden props stay separate.
-function fuse(group) {
+function fuse(group, cast = true) {
   const list = group.children.filter((m) => m.isMesh && m.visible && !m.material.isMeshBasicMaterial);
   if (list.length < 2) return;
   const geos = list.map((m) => {
@@ -58,7 +59,7 @@ function fuse(group) {
   });
   list.forEach((m) => group.remove(m));
   const mesh = new THREE.Mesh(merge(geos), clay("#ffffff", { vertexColors: true }));
-  mesh.castShadow = true;
+  mesh.castShadow = cast;
   mesh.receiveShadow = true;
   group.add(mesh);
 }
@@ -189,7 +190,9 @@ export function createFigure(o, { blobShadow = false } = {}) {
   root.traverse((m) => {
     if (m.isMesh && !m.material.isMeshBasicMaterial) m.castShadow = true;
   });
-  [legL, legR, torso, aL.p, aR.p, head].forEach(fuse);
+  // only the body and head cast shadows: limbs would double the shadow pass for little gain
+  [torso, head].forEach((g) => fuse(g, true));
+  [legL, legR, aL.p, aR.p].forEach((g) => fuse(g, false));
 
   const cur = { legL: 0, legR: 0, aLx: 0, aRx: 0, aLz: 0, aRz: 0, pitch: 0, crouch: 0, head: 0, hop: 0, twist: 0 };
   return { root, body, torso, legL, legR, armL: aL.p, armR: aR.p, head, items, ring, cur, tgt: { ...cur }, outfit: o, shown: null };

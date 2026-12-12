@@ -33,7 +33,8 @@ const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
 const NORTH = Math.PI; // figures face +Z at yaw 0
 const SOUTH = 0;
 
-export function createSimulation({ seed = 20250215 } = {}) {
+// lite = the LOW quality tier: 2 farmers, the owner, 1 picker and the driver, 2 active plots.
+export function createSimulation({ seed = 20250215, lite = false } = {}) {
   const rng = mulberry32(seed);
   const rand = (a, b) => a + (b - a) * rng();
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
@@ -106,7 +107,7 @@ export function createSimulation({ seed = 20250215 } = {}) {
     sim.agents.push(a);
     return a;
   };
-  const farmers = L.FARMERS.map((f, i) => {
+  const farmers = (lite ? L.FARMERS.slice(0, 2).map((f) => ({ ...f, startChat: undefined })) : L.FARMERS).map((f, i) => {
     const a = makeAgent("farmer", `F${i + 1}`, f.x, f.z, T.farmerSpeed, SOUTH);
     a.home = P(f.x, f.z);
     a.plot = f.plot;
@@ -121,7 +122,7 @@ export function createSimulation({ seed = 20250215 } = {}) {
   });
   const owner = makeAgent("owner", "OWNER", L.OWNER_COUNTER.x, L.OWNER_COUNTER.z, T.ownerSpeed, SOUTH);
   owner.jobs = [];
-  const w1 = makeAgent("picker", "W1", L.W1_HOME.x, L.W1_HOME.z, T.workerSpeed, Math.PI / 2);
+  const w1 = lite ? null : makeAgent("picker", "W1", L.W1_HOME.x, L.W1_HOME.z, T.workerSpeed, Math.PI / 2);
   const w2 = makeAgent("picker", "W2", L.W2_HOME.x, L.W2_HOME.z, T.workerSpeed, SOUTH);
   const driver = makeAgent("driver", "DRIVER", L.DOCK_STOP + L.truck.cabX, L.road.laneZ, T.driverSpeed, Math.PI / 2);
   driver.seated = true;
@@ -400,6 +401,7 @@ export function createSimulation({ seed = 20250215 } = {}) {
     yield* ownerTo(L.OWNER_COUNTER);
     owner.yawT = SOUTH;
     sim.phone = { mode: "advice", type: need.type, t: sim.time }; // Klinik: bug, arrow, product
+    emit("CHECK_APP", need);
     yield* wait(owner, T.checkApp + 1.2, "TAP_PHONE");
     if (shelfCount(need.type) > 0) {
       need.direct = true;
@@ -558,10 +560,25 @@ export function createSimulation({ seed = 20250215 } = {}) {
         w2.state = "LOAD";
         yield* walk(w2, [L.LOAD_POINT]);
         while (order.loaded < 2) {
-          face(w2, L.PASS_POINT.x, L.PASS_POINT.z);
-          w2.ready = true;
-          yield* until(w2, () => !!w2.carry, "IDLE");
-          w2.ready = false;
+          if (lite) {
+            // the single picker fetches each crate from the stack lane himself
+            w2.state = "PICK";
+            const fromStack = cratesAt("wh", order.type)[0];
+            const crate = fromStack || cratesAt("inbound", order.type)[0];
+            yield* walk(w2, [L.PASS_POINT, fromStack ? L.PICK[order.type] : L.INBOUND_SPOT]);
+            w2.yawT = order.type === 2 && fromStack ? Math.PI / 2 : -Math.PI / 2;
+            yield* wait(w2, T.lift, "LIFT");
+            crate.loc = { at: "hand", agent: w2.id };
+            w2.carry = { crate: crate.id, heavy: true };
+            if (order.loaded === 0) emit("PICK", order.need);
+            w2.state = "LOAD";
+            yield* walk(w2, [L.PASS_POINT, L.LOAD_POINT]);
+          } else {
+            face(w2, L.PASS_POINT.x, L.PASS_POINT.z);
+            w2.ready = true;
+            yield* until(w2, () => !!w2.carry, "IDLE");
+            w2.ready = false;
+          }
           yield* wait(w2, 0.2, "CARRY");
           face(w2, truck.x - L.truck.len / 2, truck.z); // the rear gate
           yield* wait(w2, T.handoff, "HANDOFF");
@@ -766,7 +783,7 @@ export function createSimulation({ seed = 20250215 } = {}) {
     let type;
     let plotIndex = -1;
     if (dir.forced) {
-      type = dir.forced.type === dir.lastType ? (dir.forced.type + 1) % 3 : dir.forced.type;
+      type = dir.forced.type; // a visitor's pick is honoured as asked
       if (dir.forced.plot != null && plotOk(dir.forced.plot)) plotIndex = dir.forced.plot;
     }
     if (plotIndex < 0) {
@@ -783,8 +800,11 @@ export function createSimulation({ seed = 20250215 } = {}) {
 
   sim.director = {
     // "Restock the kiosk": ask for a specific need (honoured as soon as the rules allow)
+    // Returns false when a loop is already running (the visitor is told instead).
     trigger(type, plotIndex) {
+      if (sim.needs.length > 0 || dir.forced) return false;
       dir.forced = { type: typeof type === "string" ? NEED_TYPES.indexOf(type) : type, plot: plotIndex };
+      return true;
     },
     // tour hints only bring the next need forward; they never teleport anyone
     hint(stopId) {
@@ -796,7 +816,7 @@ export function createSimulation({ seed = 20250215 } = {}) {
   // ---------- scripts ----------
   farmers.forEach((f) => (f.script = farmerMain(f)));
   owner.script = ownerMain();
-  w1.script = w1Main();
+  if (w1) w1.script = w1Main();
   w2.script = w2Main();
   const truckScript = truckMain();
   if (truckScript) seatDriver();
