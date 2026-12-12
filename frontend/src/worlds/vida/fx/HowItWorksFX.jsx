@@ -1,16 +1,17 @@
-// "How it works" explainer: when the How hotspot is open, three holographic panels
-// float in front of the gate and play a looping, labelled demonstration of the
-// verification steps - ID document check, liveness check, device check - each with a
-// sweeping scan line and a confirming check mark. Self-contained: no dependency on the
+// "How it works" explainer: when the How hotspot is open, three icon-only holographic
+// plaques float in front of the gate and play a looping demonstration of the
+// verification steps - ID document, liveness, device - each with a sweeping scan line
+// and a confirming check mark. No text in 3D: the labels live in the HTML card. Self-contained: no dependency on the
 // queue simulation, so the illustration is always visible the moment How is selected.
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PAL } from "../palette";
 import { clamp01, smooth } from "../scene/builders";
+import { fxLayer } from "../materials/clay";
 
 const TEAL = new THREE.Color(PAL.tealLight);
-const COL = "95,227,192"; // teal, as canvas rgb
+const COL = "43,212,192"; // teal, as canvas rgb
 const DIR = new THREE.Vector3(14.5, 13.4, 15.5).normalize(); // matches the world camera
 const RIGHT = new THREE.Vector3(DIR.z, 0, -DIR.x).normalize(); // screen-right on the ground
 const FACE_YAW = Math.atan2(DIR.x, DIR.z); // panels turn to face the camera
@@ -31,25 +32,30 @@ function roundRect(x, px, py, w, h, r) {
   x.roundRect(px, py, w, h, r);
 }
 
-// A labelled holographic card. `kind` picks the icon; `title` is the step name.
-function panelTexture(kind, title) {
+// Glass plaque with a glowing border and one icon. `kind` picks the icon.
+function panelTexture(kind) {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 320;
   const x = c.getContext("2d");
 
-  roundRect(x, 10, 10, 236, 300, 24);
-  x.fillStyle = `rgba(${COL},0.10)`;
+  roundRect(x, 10, 10, 236, 300, 28);
+  x.fillStyle = `rgba(${COL},0.18)`;
   x.fill();
-  x.lineWidth = 6;
-  x.strokeStyle = `rgba(${COL},0.95)`;
+  x.save();
+  x.clip();
+  x.fillStyle = `rgba(${COL},0.06)`;
+  for (let y = 14; y < 310; y += 7) x.fillRect(10, y, 236, 2);
+  x.restore();
+  roundRect(x, 10, 10, 236, 300, 28);
+  x.lineWidth = 7;
+  x.strokeStyle = `rgba(${COL},1)`;
   x.stroke();
 
-  x.fillStyle = `rgba(${COL},0.95)`;
-  x.font = "bold 24px sans-serif";
-  x.textAlign = "center";
-  x.textBaseline = "middle";
-  x.fillText(title, 128, 50);
+  // icons are drawn around (128, 196); centre and enlarge them on the plaque
+  x.translate(128, 160);
+  x.scale(1.4, 1.4);
+  x.translate(-128, -196);
 
   if (kind === "id") {
     x.lineWidth = 5;
@@ -130,7 +136,7 @@ function checkTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const x = c.getContext("2d");
-  x.strokeStyle = "rgb(95,227,192)";
+  x.strokeStyle = "rgb(43,212,192)";
   x.lineWidth = 18;
   x.lineCap = "round";
   x.lineJoin = "round";
@@ -144,11 +150,7 @@ function checkTexture() {
   return t;
 }
 
-const STEPS = [
-  { kind: "id", title: "ID DOCUMENT" },
-  { kind: "face", title: "LIVENESS" },
-  { kind: "device", title: "DEVICE" },
-];
+const STEPS = [{ kind: "id" }, { kind: "face" }, { kind: "device" }];
 
 function build() {
   const root = new THREE.Group();
@@ -160,7 +162,7 @@ function build() {
     group.position.copy(base);
     group.rotation.y = FACE_YAW;
 
-    const holoMat = new THREE.MeshBasicMaterial(add({ map: panelTexture(s.kind, s.title), opacity: 0, side: THREE.DoubleSide }));
+    const holoMat = new THREE.MeshBasicMaterial(add({ map: panelTexture(s.kind), opacity: 0, side: THREE.DoubleSide }));
     const holo = new THREE.Mesh(new THREE.PlaneGeometry(PANEL_W, PANEL_H), holoMat);
     group.add(holo);
 
@@ -172,13 +174,14 @@ function build() {
 
     const checkMat = new THREE.SpriteMaterial(add({ map: check, opacity: 0 }));
     const checkSprite = new THREE.Sprite(checkMat);
-    checkSprite.scale.setScalar(0.3);
-    checkSprite.position.set(0, -0.08, 0.05);
+    checkSprite.scale.setScalar(0.24);
+    checkSprite.position.set(0.27, -0.36, 0.05);
     group.add(checkSprite);
 
     root.add(group);
     return { group, base, holo, holoMat, scan, scanMat, check: checkSprite, checkMat };
   });
+  fxLayer(root);
   return { root, panels };
 }
 
@@ -222,7 +225,7 @@ export const HowItWorksFX = ({ active, reduced = false }) => {
 
       const done = reduced ? 1 : clamp01((time - (s0 + SCAN_DUR)) / 0.3);
       p.checkMat.opacity = done * op;
-      p.check.scale.setScalar(0.3 * (0.65 + 0.35 * smooth(done)));
+      p.check.scale.setScalar(0.24 * (0.65 + 0.35 * smooth(done)));
     });
   });
 

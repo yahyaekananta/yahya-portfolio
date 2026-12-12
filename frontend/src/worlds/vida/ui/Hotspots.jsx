@@ -2,12 +2,13 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, IdCard, Play, ScanFace, Smartphone, X } from "lucide-react";
 import { VIDA_WORLD } from "@/constants/testIds";
 import { vidaWorldContent as content } from "../vidaWorldContent";
 import { HOTSPOT_POSES, TOUR_STEP_MS } from "./hotspotPoses";
 
 const v = new THREE.Vector3();
+const STEP_ICONS = { id: IdCard, liveness: ScanFace, device: Smartphone };
 
 // Lives inside the Canvas: keeps the HTML pins glued to their world positions.
 export const PinProjector = ({ pinEls }) => {
@@ -127,6 +128,19 @@ export const HotspotLayer = ({ active, tour, moving, debug, pinEls, onOpen, onCl
             <p className="vida-card-body" data-testid={VIDA_WORLD.cardBody}>
               {spot.body}
             </p>
+            {spot.steps && (
+              <ul className="vida-card-steps" data-testid={`${VIDA_WORLD.card}-steps`}>
+                {spot.steps.map((st) => {
+                  const Icon = STEP_ICONS[st.icon];
+                  return (
+                    <li key={st.icon} className="vida-card-chip" data-testid={`${VIDA_WORLD.card}-step-${st.icon}`}>
+                      {Icon && <Icon size={15} strokeWidth={2} aria-hidden="true" />}
+                      {st.label}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
           {tour && (

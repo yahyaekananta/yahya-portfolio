@@ -1,9 +1,10 @@
-// Round clay platform with drifting topographic contour lines and event ripples,
+// Round clay diorama base with soft baked topographic shading and event ripples,
 // plus the dark universe around it (contour plane + dust).
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PAL } from "../palette";
+import { makeClay, boxUV, fxLayer, guardShader } from "../materials/clay";
 import { L } from "../sim/paths";
 
 const NOISE = /* glsl */ `
@@ -20,33 +21,103 @@ const NOISE = /* glsl */ `
   }
 `;
 
-export const Platform = ({ sim, ripples = true }) => {
+// Soft topographic map baked once: R = contour lines (blurred, never hard vectors),
+// G = low-frequency height used for shading.
+function topoTexture(size) {
+  const N = size;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const x = c.getContext("2d");
+  let seed = 37;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const G = 64;
+  const grid = Float32Array.from({ length: G * G }, () => rnd());
+  const noise = (px, py) => {
+    const x0 = Math.floor(px);
+    const y0 = Math.floor(py);
+    let tx = px - x0;
+    let ty = py - y0;
+    tx = tx * tx * (3 - 2 * tx);
+    ty = ty * ty * (3 - 2 * ty);
+    const i = (xx, yy) => grid[(((yy % G) + G) % G) * G + (((xx % G) + G) % G)];
+    const a = i(x0, y0) + (i(x0 + 1, y0) - i(x0, y0)) * tx;
+    const b = i(x0, y0 + 1) + (i(x0 + 1, y0 + 1) - i(x0, y0 + 1)) * tx;
+    return a + (b - a) * ty;
+  };
+  const SPAN = 27; // world units covered by the texture
+  const PX = N / 1024; // keeps the line width constant in world units at any resolution
+  const field = new Float32Array(N * N);
+  const low = new Float32Array(N * N);
+  for (let py = 0; py < N; py++) {
+    for (let px = 0; px < N; px++) {
+      const wx = (px / N - 0.5) * SPAN;
+      const wz = (py / N - 0.5) * SPAN;
+      const n = noise(wx * 0.16 + 20, wz * 0.16 + 20) * 0.7 + noise(wx * 0.37 + 5, wz * 0.37 + 9) * 0.3;
+      low[py * N + px] = n;
+      field[py * N + px] = Math.hypot(wx, wz) * 0.62 + n * 7.5; // about 14 warped rings
+    }
+  }
+  const img = x.createImageData(N, N);
+  for (let py = 0; py < N; py++) {
+    for (let px = 0; px < N; px++) {
+      const k = py * N + px;
+      const v = field[k];
+      const gx = field[py * N + Math.min(N - 1, px + 1)] - field[py * N + Math.max(0, px - 1)];
+      const gy = field[Math.min(N - 1, py + 1) * N + px] - field[Math.max(0, py - 1) * N + px];
+      const grad = Math.max(1e-4, Math.hypot(gx, gy) * 0.5);
+      const dist = Math.abs(v - Math.round(v)) / grad; // distance to the nearest contour, in pixels
+      const t = Math.max(0, Math.min(1, (2.6 - dist / PX) / 2.2));
+      const line = t * t * (3 - 2 * t);
+      const o = k * 4;
+      img.data[o] = Math.round(line * 255);
+      img.data[o + 1] = Math.round(Math.max(0, Math.min(1, low[k])) * 255);
+      img.data[o + 2] = 0;
+      img.data[o + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+export const Platform = ({ sim, ripples = true, detail = 1024 }) => {
   const { mesh, uniforms, slots } = useMemo(() => {
-    const pts = [];
-    pts.push(new THREE.Vector2(0.001, -0.9));
-    pts.push(new THREE.Vector2(12.6, -0.9));
-    for (let i = 1; i <= 8; i++) {
-      const a = -Math.PI / 2 + (i / 8) * (Math.PI / 2);
-      pts.push(new THREE.Vector2(12.6 + Math.cos(a) * 0.4, -0.5 + Math.sin(a) * 0.4));
-    }
-    for (let i = 0; i <= 10; i++) {
-      const a = (i / 10) * (Math.PI / 2);
-      pts.push(new THREE.Vector2(12.55 + Math.cos(a) * 0.45, -0.45 + Math.sin(a) * 0.45));
-    }
+    // profile: lower base step, then the main disc with a bevelled rim
+    const pts = [new THREE.Vector2(0.001, -0.86), new THREE.Vector2(13.02, -0.86)];
+    const arc = (cx, cy, r, a0, a1, n) => {
+      for (let i = 1; i <= n; i++) {
+        const a = a0 + ((a1 - a0) * i) / n;
+        pts.push(new THREE.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
+      }
+    };
+    arc(13.02, -0.76, 0.1, -Math.PI / 2, 0, 5);
+    arc(13.02, -0.66, 0.1, 0, Math.PI / 2, 5);
+    pts.push(new THREE.Vector2(12.9, -0.56));
+    pts.push(new THREE.Vector2(12.9, -0.16));
+    arc(12.74, -0.16, 0.16, 0, Math.PI / 2, 8);
     pts.push(new THREE.Vector2(0.001, 0));
-    const geo = new THREE.LatheGeometry(pts, 88);
+    const geo = boxUV(new THREE.LatheGeometry(pts, 96));
 
     const u = {
       uTime: { value: 0 },
       uRip: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+      uTopo: { value: topoTexture(detail) },
       uTop: { value: new THREE.Color(PAL.platformTop) },
+      uMid: { value: new THREE.Color(PAL.platformMid) },
       uSide: { value: new THREE.Color(PAL.platformSide) },
       uLine: { value: new THREE.Color(PAL.contour) },
+      uGlow: { value: new THREE.Color("#16203D") },
       uTeal: { value: new THREE.Color(PAL.tealLight) },
       uCoral: { value: new THREE.Color(PAL.coral) },
     };
-    const mat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+    const mat = makeClay("#ffffff", { cached: false });
     mat.onBeforeCompile = (shader) => {
+      guardShader(shader);
       Object.assign(shader.uniforms, u);
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nvarying vec3 vWp;")
@@ -58,18 +129,20 @@ export const Platform = ({ sim, ripples = true }) => {
           varying vec3 vWp;
           uniform float uTime;
           uniform vec4 uRip[3];
-          uniform vec3 uTop; uniform vec3 uSide; uniform vec3 uLine; uniform vec3 uTeal; uniform vec3 uCoral;
-          ${NOISE}`
+          uniform sampler2D uTopo;
+          uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uSide; uniform vec3 uLine; uniform vec3 uGlow; uniform vec3 uTeal; uniform vec3 uCoral;
+          float vTopMask; float vLine;`
         )
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
-          float topMask = smoothstep(-0.16, -0.01, vWp.y);
-          diffuseColor.rgb = mix(uSide, uTop, smoothstep(-0.55, -0.02, vWp.y));
-          float cv = vFbm(vWp.xz * 0.105 + vec2(uTime * 0.006, uTime * 0.004)) * 12.0;
-          float cw = fwidth(cv);
-          float ln = 1.0 - smoothstep(cw * 0.5, cw * 1.7, abs(fract(cv) - 0.5));
-          ln *= 1.0 - smoothstep(0.25, 0.6, cw);
+          vTopMask = smoothstep(-0.16, -0.01, vWp.y);
+          vec4 tp = texture2D(uTopo, vWp.xz / 27.0 + 0.5);
+          vLine = tp.r * vTopMask;
+          float rr = length(vWp.xz) / 12.9;
+          vec3 top = mix(uMid, uTop, smoothstep(0.05, 0.95, rr));
+          top *= 0.82 + 0.36 * tp.g;
+          diffuseColor.rgb = mix(uSide, top, smoothstep(-0.5, -0.02, vWp.y));
           vec3 ripCol = vec3(0.0);
           for (int i = 0; i < 3; i++) {
             if (uRip[i].w > 0.5) {
@@ -79,18 +152,18 @@ export const Platform = ({ sim, ripples = true }) => {
               ripCol += (uRip[i].w < 1.5 ? uTeal : uCoral) * band * fade * fade;
             }
           }
-          diffuseColor.rgb = mix(diffuseColor.rgb, uLine, ln * 0.16 * topMask);`
+          diffuseColor.rgb = mix(diffuseColor.rgb, uLine, vLine * 0.075);`
         )
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
-          totalEmissiveRadiance += ripCol * (0.07 + ln * 0.75) * topMask;`
+          totalEmissiveRadiance += uGlow * 0.35 * vLine + ripCol * (0.07 + vLine * 0.75) * vTopMask;`
         );
     };
     const m = new THREE.Mesh(geo, mat);
     m.receiveShadow = true;
     return { mesh: m, uniforms: u, slots: { i: 0, last: 0 } };
-  }, []);
+  }, [detail]);
 
   useEffect(() => {
     if (!ripples) return undefined;
@@ -168,7 +241,7 @@ export const Universe = ({ dustCount = 150 }) => {
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: "#7D8CA3", size: 0.1, transparent: true, opacity: 0.4, depthWrite: false, fog: false }));
       g.add(pts);
     }
-    return g;
+    return fxLayer(g);
   }, [dustCount]);
 
   return <primitive object={group} />;

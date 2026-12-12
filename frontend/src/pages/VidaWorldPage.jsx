@@ -4,26 +4,11 @@ import { ArrowLeft } from "lucide-react";
 import { getLenis } from "@/lib/smoothScroll";
 import { VIDA_WORLD } from "@/constants/testIds";
 import { vidaWorldContent } from "@/worlds/vida/vidaWorldContent";
+import { hasWebGL, pickTier } from "@/worlds/_shared/quality";
 import "@/worlds/vida/vida.css";
 
 // three.js lives only in this lazy chunk, never in the homepage bundle
 const VidaWorld = lazy(() => import("@/worlds/vida/VidaWorld"));
-
-const hasWebGL = () => {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch (e) {
-    return false;
-  }
-};
-
-const pickTier = (params) => {
-  const forced = params.get("tier");
-  if (["high", "medium", "low"].includes(forced)) return forced;
-  const coarse = window.matchMedia("(pointer: coarse)").matches;
-  return coarse || window.innerWidth < 768 ? "low" : "high";
-};
 
 export default function VidaWorldPage() {
   const navigate = useNavigate();

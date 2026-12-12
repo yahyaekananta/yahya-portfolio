@@ -28,6 +28,12 @@ export const vidaWorldContent = {
       id: "how",
       label: "How it works",
       body: "Check the document, check the face is live, check the device. All in about a minute.",
+      // labels for the three icon plaques floating in the 3D scene
+      steps: [
+        { icon: "id", label: "ID document" },
+        { icon: "liveness", label: "Liveness" },
+        { icon: "device", label: "Device" },
+      ],
     },
     {
       id: "value",

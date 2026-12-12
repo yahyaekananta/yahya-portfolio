@@ -1,5 +1,5 @@
 .vida-world {
-  --vida-bg: #050505;
+  --vida-bg: #05070f;
   --vida-teal: #12b886;
   --vida-tile: #111111;
   --vida-border: #222222;
@@ -269,9 +269,10 @@
 
 .vida-card {
   position: absolute;
-  left: 24px;
-  bottom: 24px;
-  width: min(360px, calc(100% - 48px));
+  left: calc(24px + env(safe-area-inset-left, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  width: 380px;
+  max-width: min(420px, calc(50vw - 24px));
   padding: 16px 20px 20px;
   border-radius: 14px;
   border: 1px solid var(--vida-border);
@@ -373,6 +374,29 @@
   color: var(--vida-text);
 }
 
+.vida-card-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vida-card-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid rgba(43, 212, 192, 0.45);
+  border-radius: 999px;
+  background: rgba(43, 212, 192, 0.1);
+  color: #8fe9dc;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .vida-tour {
   margin-top: 16px;
 }
@@ -462,21 +486,31 @@
   backdrop-filter: blur(14px);
 }
 
-.vida-tour-start.is-hidden {
+.vida-tour-start {
+  transition: opacity 0.15s ease, visibility 0s linear 0s, border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+/* the tour pill steps aside (150 ms fade) whenever a hotspot card is open, so they never overlap */
+.vida-tour-start.is-hidden,
+.vida-tour-start.is-card-open {
+  opacity: 0;
   visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
 }
 
-@media (max-width: 760px) {
+/* narrow screens: the card becomes a bottom sheet */
+@media (max-width: 899px) {
   .vida-card {
-    left: 12px;
-    bottom: 12px;
-    width: calc(100% - 24px);
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: 55vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
-}
-
-/* not enough room for the card and the tour button side by side */
-@media (max-width: 1100px) {
-  .vida-tour-start.is-card-open { visibility: hidden; }
 }
 
 @media (pointer: coarse) {

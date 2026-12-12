@@ -11,7 +11,7 @@ import { ReactComponent as ItemkuLogo } from "@/assets/logos/itemku.svg";
 
 const LOGOS = [
   { key: "vida", name: "VIDA", Logo: VidaLogo, world: "/world/vida" },
-  { key: "semaai", name: "Semaai", Logo: SemaaiLogo },
+  { key: "semaai", name: "Semaai", Logo: SemaaiLogo, world: "/world/semaai" },
   { key: "kargo", name: "Kargo", Logo: KargoLogo },
   { key: "warungpintar", name: "Warung Pintar", Logo: WarungPintarLogo },
   { key: "itemku", name: "itemku", Logo: ItemkuLogo },

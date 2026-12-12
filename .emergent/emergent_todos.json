@@ -1,18 +1,30 @@
 [
   {
-    "content": "Create HowItWorksFX.jsx: looping 3-panel holographic demo (ID document, liveness, device) with scan line + checkmarks",
-    "status": "completed"
+    "content": "materials/clay.js + palette + builders (clay grain, makeClay, glow, pools, box UVs, bevelled arch)",
+    "status": "in_progress"
   },
   {
-    "content": "Re-point 'how it works' hotspot pose to frame the verification gate / demo panels",
-    "status": "completed"
+    "content": "VidaWorld: studio IBL, lights, fog, contact shadows, point lights, post-processing",
+    "status": "pending"
   },
   {
-    "content": "Wire HowItWorksFX into VidaWorld canvas, gated by active 'how' hotspot",
-    "status": "completed"
+    "content": "Platform: bevelled base, soft topographic texture, vignette",
+    "status": "pending"
   },
   {
-    "content": "Compile check (esbuild) and screenshot verification on /world/vida",
-    "status": "completed"
+    "content": "Props: arches, curtain shader, lanes, buildings, windows, awning, exit door, barrier, kiosk, pools/blobs",
+    "status": "pending"
+  },
+  {
+    "content": "FaceScanFX: face shell, landmarks, scan ring, hologram card + beam, fail look",
+    "status": "pending"
+  },
+  {
+    "content": "HowItWorksFX icon-only plaques + HTML chips in the How card",
+    "status": "pending"
+  },
+  {
+    "content": "Verify: sim test, compile, screenshots of each area, draw calls/tris, medium/low tiers, My part copy",
+    "status": "pending"
   }
 ]

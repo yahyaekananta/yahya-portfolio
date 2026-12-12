@@ -17,3 +17,4 @@ export * from './companies';
 export * from './products';
 export * from './about';
 export * from './vidaWorld';
+export * from './semaaiWorld';

@@ -2,12 +2,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei/core/OrbitControls";
-import { EffectComposer, Bloom, ToneMapping } from "@react-three/postprocessing";
+import { Environment } from "@react-three/drei/core/Environment";
+import { Lightformer } from "@react-three/drei/core/Lightformer";
+import { ContactShadows } from "@react-three/drei/core/ContactShadows";
+import { EffectComposer, Bloom, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import { createSimulation } from "./sim/simulation";
 import { L } from "./sim/paths";
 import { PAL, TIERS } from "./palette";
+import { FX_LAYER } from "./materials/clay";
 import { Platform, Universe } from "./scene/Platform";
 import { Props } from "./scene/Props";
 import { Agents } from "./agents/Agents";
@@ -23,6 +27,11 @@ const DIR = new THREE.Vector3(14.5, 13.4, 15.5).normalize();
 const AZIMUTH = Math.atan2(DIR.x, DIR.z);
 const DEG = Math.PI / 180;
 const TAN = Math.tan((FOV / 2) * DEG);
+
+const FOG_AT_45 = 0.012;
+
+// Tuned by eye against the references (the brief gives approximate values).
+const LIGHT = { env: 1.4, hemi: 1.6, key: 2.6, spot: 2.5 };
 
 const SCENE_LABEL =
   "A clay diorama of a night plaza where people queue one by one at an identity-verification gate. Real people pass through; a person wearing a mask is turned away to a side exit.";
@@ -91,10 +100,8 @@ const CameraRig = ({ pose, moveSeconds, reduced, onMoving }) => {
     const aspect = size.width / Math.max(1, size.height);
     // fit the whole platform; on tall/narrow screens stop pulling back and frame the gate instead
     const d = overviewDistance(aspect);
-    if (scene.fog) {
-      scene.fog.near = d + 10;
-      scene.fog.far = d + 75;
-    }
+    // exponential fog scaled to the framing distance: the platform edge melts into the dark
+    if (scene.fog) scene.fog.density = FOG_AT_45 * (45 / d);
     if (c) {
       c.minDistance = d * 0.88;
       c.maxDistance = d * 1.12;
@@ -175,7 +182,10 @@ const CameraRig = ({ pose, moveSeconds, reduced, onMoving }) => {
   );
 };
 
-const Lights = ({ sim, shadows }) => {
+// Soft studio environment (rendered once) + one key light + a very low hemisphere.
+// Emissive props spill onto the plaza through a few small point lights on the high tier;
+// the other tiers rely on the baked light-pool decals instead.
+const Lights = ({ sim, tier }) => {
   const scanner = useRef();
   const gate = useRef();
   const fx = useMemo(() => ({ s: 0, g: 0, fail: 0, last: 0, teal: new THREE.Color(PAL.tealLight), coral: new THREE.Color(PAL.coral) }), []);
@@ -198,35 +208,47 @@ const Lights = ({ sim, shadows }) => {
     fx.last = sim.time;
     fx.s = Math.max(0, fx.s - dt / 1.5);
     fx.g = Math.max(0, fx.g - dt / 2.5);
-    if (scanner.current) scanner.current.intensity = 2.5 + fx.s * 3;
+    if (scanner.current) scanner.current.intensity = LIGHT.spot * (1 + fx.s * 1.2);
     if (gate.current) {
-      gate.current.intensity = 4 + fx.g * 9;
+      gate.current.intensity = LIGHT.spot * (1 + fx.g * 2);
       gate.current.color.copy(fx.teal).lerp(fx.coral, fx.fail * Math.min(1, fx.g * 1.5));
     }
   });
   return (
     <>
-      <hemisphereLight args={["#4A5E9C", "#0A0E1C", 2.3]} />
+      <Environment resolution={256} frames={1} environmentIntensity={LIGHT.env}>
+        <Lightformer form="rect" color="#3A4A8C" intensity={1.4} position={[0, 6, 0]} scale={[10, 10, 1]} rotation-x={Math.PI / 2} />
+        <Lightformer form="rect" color="#FFB454" intensity={2.2} position={[-6, 3, -4]} scale={[5, 3, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" color="#2BD4C0" intensity={1.2} position={[6, 2.5, -5]} scale={[4, 2, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" color="#FF6B5A" intensity={0.5} position={[-4, 0.6, 5]} scale={[4, 1, 1]} target={[0, 0, 0]} />
+      </Environment>
+      <hemisphereLight args={["#1B2442", "#05070F", LIGHT.hemi]} />
       <directionalLight
-        color="#FFD9B0"
-        intensity={2.7}
+        color="#E4ECFF"
+        intensity={LIGHT.key}
         position={[-7, 20, 9]}
-        castShadow={shadows}
-        shadow-mapSize={[1024, 1024]}
+        castShadow={tier.shadows}
+        shadow-mapSize={[tier.shadowMap, tier.shadowMap]}
         shadow-camera-left={-16}
         shadow-camera-right={16}
         shadow-camera-top={16}
         shadow-camera-bottom={-16}
         shadow-camera-near={1}
         shadow-camera-far={50}
-        shadow-bias={-0.0006}
+        shadow-bias={-0.0005}
         shadow-normalBias={0.03}
+        shadow-radius={5}
       />
-      <directionalLight color="#7C9BE0" intensity={1.4} position={[16, 9, 4]} />
-      <directionalLight color="#A9DCFF" intensity={1.3} position={[-6, 7, -16]} />
-      <pointLight ref={scanner} color={PAL.tealLight} intensity={2.5} distance={7} decay={2} position={[L.scannerX + 1.9, 2.7, 0]} />
-      <pointLight ref={gate} color={PAL.tealLight} intensity={4} distance={7} decay={2} position={[L.stopX + 1.2, 2.6, 0.2]} />
-      <pointLight color={PAL.amber} intensity={10} distance={7} decay={2} position={[1.2, 1.4, -5.8]} />
+      {tier.bloom && (
+        <>
+          <pointLight ref={scanner} color={PAL.tealLight} intensity={LIGHT.spot} distance={4} decay={2} position={[L.scannerX + 2.0, 1.3, 0]} />
+          <pointLight ref={gate} color={PAL.tealLight} intensity={LIGHT.spot} distance={4} decay={2} position={[L.stopX + 1.2, 2.2, 0.2]} />
+          <pointLight color={PAL.coral} intensity={LIGHT.spot * 0.8} distance={3.5} decay={2} position={[L.door[0], 1.1, L.door[1] - 1.0]} />
+          <pointLight color={PAL.amber} intensity={LIGHT.spot} distance={3.5} decay={2} position={[-1.4, 1.0, -5.6]} />
+          <pointLight color={PAL.amber} intensity={LIGHT.spot} distance={3.5} decay={2} position={[3.9, 1.1, -6.1]} />
+          <ContactShadows position={[0, 0.064, 0]} scale={27} opacity={0.55} blur={2.6} far={2.2} resolution={512} frames={Infinity} color="#02040A" />
+        </>
+      )}
     </>
   );
 };
@@ -336,30 +358,34 @@ export default function VidaWorld({ tierName = "high", debug = false, onReady })
       <div className="vida-canvas" role="img" aria-label={SCENE_LABEL} data-testid="vida-world-canvas">
         <Canvas
           shadows={tier.shadows ? "soft" : false}
+          flat={tier.bloom /* with the composer active, tone mapping happens once, in the composer */}
           dpr={[1, tier.dpr]}
           gl={{ antialias: true, powerPreference: "high-performance" }}
           camera={{ fov: FOV, near: 1, far: 400, position: [18, 14, 18] }}
-          onCreated={({ gl }) => {
-            gl.toneMapping = THREE.ACESFilmicToneMapping;
+          onCreated={({ gl, camera }) => {
+            if (!tier.bloom) gl.toneMapping = THREE.ACESFilmicToneMapping;
+            gl.toneMappingExposure = 1.05;
             gl.outputColorSpace = THREE.SRGBColorSpace;
+            camera.layers.enable(FX_LAYER);
             requestAnimationFrame(() => onReady && onReady());
           }}
         >
           <color attach="background" args={[PAL.bg]} />
-          <fog attach="fog" args={[PAL.bg, 44, 110]} />
+          <fogExp2 attach="fog" args={[PAL.bg, FOG_AT_45]} />
           <SimDriver sim={sim} debug={debug} />
           <CameraRig pose={pose} moveSeconds={moveSeconds} reduced={reduced} onMoving={setMoving} />
           <PinProjector pinEls={pinEls} />
-          <Lights sim={sim} shadows={tier.shadows} />
+          <Lights sim={sim} tier={tier} />
           <Universe dustCount={tier.dust} />
-          <Platform sim={sim} ripples={tierName !== "low"} />
-          <Props sim={sim} />
+          <Platform sim={sim} ripples={tierName !== "low"} detail={tierName === "low" ? 512 : 1024} />
+          <Props sim={sim} blobs={!tier.shadows} motes={tierName !== "low"} reduced={reduced} />
           <Agents sim={sim} tier={tier} rigsRef={rigsRef} />
           <FaceScanFX sim={sim} rigsRef={rigsRef} simple={tierName === "low"} />
           <HowItWorksFX active={howActive} reduced={reduced} />
           {tier.bloom && (
             <EffectComposer multisampling={4}>
-              <Bloom mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.15} intensity={0.7} radius={0.7} />
+              <Bloom mipmapBlur luminanceThreshold={0.62} luminanceSmoothing={0.2} intensity={0.45} radius={0.7} />
+              <Vignette offset={0.25} darkness={0.7} />
               <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
             </EffectComposer>
           )}

@@ -43,6 +43,7 @@ export const Agents = ({ sim, tier, rigsRef }) => {
       new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
     );
     dust.frustumCulled = false;
+    dust.layers.set(1); // light FX layer: never casts contact shadows
     group.add(dust);
     const parts = Array.from({ length: DUST }, () => ({ life: 0, vx: 0, vy: 0, vz: 0 }));
 
