@@ -37,7 +37,7 @@ export const vidaWorldContent = {
     {
       id: "mine",
       label: "My part",
-      body: "I designed VIDA's verification flows: zoom and color-flash active liveness, and document verification.",
+      body: "I designed VIDA's verification experience, some of them including: document verification, zoom active-liveness, and color-flash liveness.",
       // shown only with ?debug=1
       draftNote: "[DRAFT, from CV, Yahya to edit]",
     },
