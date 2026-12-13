@@ -31,7 +31,7 @@ const TAN = Math.tan((FOV / 2) * DEG);
 const FOG_AT_45 = 0.012;
 
 // Tuned by eye against the references (the brief gives approximate values).
-const LIGHT = { env: 1.4, hemi: 1.6, key: 2.6, spot: 2.5 };
+const LIGHT = { env: 1.9, hemi: 2.4, key: 3.3, spot: 2.8 };
 
 const SCENE_LABEL =
   "A clay diorama of a night plaza where people queue one by one at an identity-verification gate. Real people pass through; a person wearing a mask is turned away to a side exit.";
@@ -222,7 +222,7 @@ const Lights = ({ sim, tier }) => {
         <Lightformer form="rect" color="#2BD4C0" intensity={1.2} position={[6, 2.5, -5]} scale={[4, 2, 1]} target={[0, 0, 0]} />
         <Lightformer form="rect" color="#FF6B5A" intensity={0.5} position={[-4, 0.6, 5]} scale={[4, 1, 1]} target={[0, 0, 0]} />
       </Environment>
-      <hemisphereLight args={["#1B2442", "#05070F", LIGHT.hemi]} />
+      <hemisphereLight args={["#2A3763", "#0C1122", LIGHT.hemi]} />
       <directionalLight
         color="#E4ECFF"
         intensity={LIGHT.key}
@@ -364,7 +364,7 @@ export default function VidaWorld({ tierName = "high", debug = false, onReady })
           camera={{ fov: FOV, near: 1, far: 400, position: [18, 14, 18] }}
           onCreated={({ gl, camera }) => {
             if (!tier.bloom) gl.toneMapping = THREE.ACESFilmicToneMapping;
-            gl.toneMappingExposure = 1.05;
+            gl.toneMappingExposure = 1.2;
             gl.outputColorSpace = THREE.SRGBColorSpace;
             camera.layers.enable(FX_LAYER);
             requestAnimationFrame(() => onReady && onReady());
@@ -385,7 +385,7 @@ export default function VidaWorld({ tierName = "high", debug = false, onReady })
           {tier.bloom && (
             <EffectComposer multisampling={4}>
               <Bloom mipmapBlur luminanceThreshold={0.62} luminanceSmoothing={0.2} intensity={0.45} radius={0.7} />
-              <Vignette offset={0.25} darkness={0.7} />
+              <Vignette offset={0.25} darkness={0.55} />
               <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
             </EffectComposer>
           )}
