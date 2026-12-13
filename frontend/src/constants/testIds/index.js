@@ -18,3 +18,4 @@ export * from './products';
 export * from './about';
 export * from './vidaWorld';
 export * from './semaaiWorld';
+export * from './kargoWorld';

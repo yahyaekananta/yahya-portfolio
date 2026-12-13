@@ -14,6 +14,7 @@ import { initSmoothScroll } from "@/lib/smoothScroll";
 // 3D worlds are lazy: three.js never ships in the homepage bundle
 const VidaWorldPage = lazy(() => import("@/pages/VidaWorldPage"));
 const SemaaiWorldPage = lazy(() => import("@/pages/SemaaiWorldPage"));
+const KargoWorldPage = lazy(() => import("@/pages/KargoWorldPage"));
 
 // The Figma cursor trail belongs to the 2D pages only
 const CursorTrail = () => {
@@ -45,6 +46,14 @@ function App() {
             element={
               <Suspense fallback={<div className="world-fallback" />}>
                 <SemaaiWorldPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/world/kargo"
+            element={
+              <Suspense fallback={<div className="world-fallback" />}>
+                <KargoWorldPage />
               </Suspense>
             }
           />

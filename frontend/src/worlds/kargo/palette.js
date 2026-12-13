@@ -1,0 +1,56 @@
+// Kargo world palette tokens (from the brief, tuned by eye against kargo-1/2/3).
+export const PAL = {
+  bg: "#05070F",
+  platformTop: "#1E2840",
+  platformSide: "#161D30",
+  rim: "#2A3654",
+  recess: "#10162A",
+  steel: "#3B4A63",
+  towerNavy: "#26324F",
+  towerTrim: "#33416A",
+  signal: "#2D9CF0",
+  signalGlow: "#5AB4F5",
+  amber: "#FFB020",
+  amberGlow: "#FFC65A",
+  headlight: "#FFE2A8",
+  teal: "#2BC4A8",
+  evGreen: "#4E9A45",
+  evGlow: "#6EDB6A",
+  container: "#2F4C8A",
+  containerLight: "#3D62AD",
+  cab: "#B4B9C2",
+  cabDark: "#8E95A3",
+  boxBody: "#8E95A3",
+  tyre: "#23262E",
+  bumper: "#6B717C",
+  cardboard: "#B07A4A",
+  cardboardLight: "#C99263",
+  rust: "#B5582E",
+  navyCrate: "#2B3656",
+  pallet: "#8B5A33",
+  palletDark: "#5E3B22",
+  hiOrange: "#F2792B",
+  hiLime: "#C9DA4B",
+  stripe: "#EDE8DA",
+  navy: "#1F2A44",
+  charcoal: "#2E3340",
+  cream: "#E9E1D0",
+  brown: "#6E4A33",
+  olive: "#5E6B3A",
+  forklift: "#E8932A",
+  skin: ["#E2AE84", "#D29A6C", "#C0865A", "#A56A42", "#7E4C2C"],
+  hair: "#2A211C",
+  glass: "#0E1A33",
+  screenGrid: "#1C2E55",
+  boot: "#7A4A2A",
+};
+
+// Visual height of the clay figures relative to the 1.0-high rig (the references show people
+// almost as tall as the toy trucks).
+export const FIG = 1.18;
+
+export const TIERS = {
+  high: { dpr: 2, shadows: true, shadowMap: 2048, bloom: true, pointLights: true, dust: 110 },
+  medium: { dpr: 1.5, shadows: false, shadowMap: 1024, bloom: false, pointLights: false, dust: 60 },
+  low: { dpr: 1, shadows: false, shadowMap: 512, bloom: false, pointLights: false, dust: 0 },
+};
