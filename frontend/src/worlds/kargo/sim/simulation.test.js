@@ -101,4 +101,55 @@ describe("Kargo yard simulation, 20 simulated minutes", () => {
     expect(out.done).toBeGreaterThanOrEqual(40);
     sim.trucks.forEach((t) => expect(t.trips).toBeGreaterThanOrEqual(4));
   });
+
+  // ---- Round 2: director hooks used by the UI ----
+  test("fit labels are words and follow the cargo rules", () => {
+    const sim = createSimulation({ seed: 5 });
+    const fit = (type) => sim.fitFor(type).map((f) => f.fit);
+    expect(fit("container_load")).toEqual(["no", expect.stringMatching(/best|good/), expect.stringMatching(/best|good/), "no", "no"]);
+    expect(fit("chilled").slice(0, 3)).toEqual(["no", "no", "no"]);
+    expect(sim.fitFor("chilled")[0].reason).toBe("type");
+    for (const type of ["pallet", "container_load", "chilled"]) expect(fit(type).filter((f) => f === "best")).toHaveLength(1);
+  });
+
+  test("a visitor's job runs on the chosen truck while random jobs are on hold", () => {
+    const sim = createSimulation({ seed: 5 });
+    sim.director.hold = true;
+    for (let i = 0; i < 60 * 20; i++) sim.tick();
+    expect(sim.jobSeq).toBe(0); // nothing was raised while on hold
+    const unit = sim.units.find((u) => u.state === "YARD" && u.type === "chilled");
+    const req = sim.director.request({ type: "chilled", unit: unit.id, truck: 4 });
+    const bad = sim.director.request({ type: "chilled", truck: 1 }); // a container truck: refused
+    let clear = 9;
+    for (let i = 0; i < 60 * 240 && !(req.job && req.job.events.includes("PARKED")); i++) {
+      sim.tick();
+      if (i % 3 === 0) clear = Math.min(clear, sim.clearances().truckTruck);
+    }
+    expect(req.status).toBe("running");
+    expect(bad.status).toBe("failed");
+    expect(req.job.truck).toBe(4);
+    expect(req.job.units[0]).toBe(unit.id);
+    expect(req.job.events).toEqual(JOB_EVENTS);
+    expect(sim.jobSeq).toBe(1);
+    expect(clear).toBeGreaterThan(0.25);
+    expect(sim.stats.resConflicts).toBe(0);
+    sim.director.hold = false;
+    for (let i = 0; i < 60 * 30; i++) sim.tick();
+    expect(sim.jobSeq).toBeGreaterThan(1); // the random loop resumes
+  });
+
+  test("the match hint raises a job that matches within 3 s", () => {
+    const sim = createSimulation({ seed: 5 });
+    for (let i = 0; i < 60 * 12; i++) sim.tick(); // the first job is past its match
+    const before = sim.jobSeq;
+    let matchedAt = -1;
+    sim.on("MATCH", () => {
+      if (matchedAt < 0) matchedAt = sim.time;
+    });
+    const t0 = sim.time;
+    sim.director.hint("match");
+    for (let i = 0; i < 60 * 4; i++) sim.tick();
+    expect(sim.jobSeq).toBe(before + 1);
+    expect(matchedAt - t0).toBeLessThan(3);
+  });
 });

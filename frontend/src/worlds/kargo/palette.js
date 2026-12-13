@@ -50,7 +50,7 @@ export const PAL = {
 export const FIG = 1.18;
 
 export const TIERS = {
-  high: { dpr: 2, shadows: true, shadowMap: 2048, bloom: true, pointLights: true, dust: 110 },
-  medium: { dpr: 1.5, shadows: false, shadowMap: 1024, bloom: false, pointLights: false, dust: 60 },
-  low: { dpr: 1, shadows: false, shadowMap: 512, bloom: false, pointLights: false, dust: 0 },
+  high: { dpr: 2, shadows: true, shadowMap: 2048, bloom: true, pointLights: 5, dust: 110 },
+  medium: { dpr: 1.5, shadows: true, shadowMap: 1024, bloom: false, pointLights: 2, dust: 60 },
+  low: { dpr: 1, shadows: false, shadowMap: 512, bloom: false, pointLights: 0, dust: 0 },
 };

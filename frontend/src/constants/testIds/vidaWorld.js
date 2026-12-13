@@ -3,6 +3,7 @@ export const VIDA_WORLD = {
   page: "vida-world-page",
   canvas: "vida-world-canvas",
   loader: "vida-world-loader",
+  poster: "vida-world-poster",
   back: "vida-world-back-button",
   label: "vida-world-label",
   noWebgl: "vida-world-no-webgl",

@@ -19,7 +19,7 @@ export default function VidaWorldPage() {
   const webgl = useMemo(hasWebGL, []);
 
   useEffect(() => {
-    document.title = "VIDA, The Trust Gate — Yahya Ekananta";
+    document.title = vidaWorldContent.pageTitle;
     const lenis = getLenis();
     lenis?.stop();
     const onKey = (e) => {
@@ -46,8 +46,9 @@ export default function VidaWorldPage() {
 
       {webgl && (
         <div className={`vida-loader ${ready ? "is-done" : ""}`} aria-hidden={ready} data-testid={VIDA_WORLD.loader}>
+          <img className="vida-poster" src={vidaWorldContent.images.v1.src} alt="" fetchPriority="high" data-testid={VIDA_WORLD.poster} />
           <span className="vida-loader-bar" />
-          <span className="vida-loader-text">Building the plaza</span>
+          <span className="vida-loader-text">{vidaWorldContent.loader}</span>
         </div>
       )}
 

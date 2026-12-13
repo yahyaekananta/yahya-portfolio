@@ -1,7 +1,20 @@
 // ALL case-study text for the VIDA world lives here. Edit freely.
 // Anything Yahya still has to confirm is marked DRAFT or [PLACEHOLDER].
+
+// Poster image shown behind the loading bar (public asset URL).
+const IMG = "https://customer-assets-lxgj4vgw.emergentagent.net/job_hero-portfolio-19--92kqfcs1/artifacts";
+
 export const vidaWorldContent = {
   label: "VIDA, The Trust Gate",
+  pageTitle: "VIDA, The Trust Gate — Yahya Ekananta",
+  loader: "Building the plaza",
+
+  images: {
+    v1: {
+      src: `${IMG}/9acb602a75de7847_vida-4.png`,
+      alt: "A clay diorama of a security gate: a line of visitors walks through a teal verification arch toward a shop and a clinic, while a masked figure is turned away at a red door and a guard checks a device on the path between.",
+    },
+  },
 
   tour: {
     start: "Take the 60-second tour",

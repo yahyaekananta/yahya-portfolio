@@ -9,11 +9,11 @@ import "./coachmark.css";
 const MARGIN = 16;
 const TOP_CHROME = 56;
 const BOTTOM_BAR = 64;
-const GAP = 34;
+const DEFAULT_GAP = 34;
 const SHEET_BELOW = 640;
 
 // Chooses the side with the most free room that fits, then clamps inside the safe area.
-function place(ax, ay, w, h, vw, vh) {
+function place(ax, ay, w, h, vw, vh, GAP) {
   const minX = MARGIN;
   const maxX = Math.max(minX, vw - MARGIN - w);
   const minY = TOP_CHROME + 8;
@@ -44,6 +44,8 @@ export function CoachmarkTour({
   restoreFocusRef,
   children,
   testId = "coachmark",
+  sheetBelow = SHEET_BELOW, // viewport width under which the card becomes a bottom sheet
+  gap = DEFAULT_GAP, // distance between the anchor and the card (larger when the target is big on screen)
 }) {
   const card = useRef(null);
   const line = useRef(null);
@@ -64,7 +66,7 @@ export function CoachmarkTour({
       if (!el) return;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const sheet = vw < SHEET_BELOW;
+      const sheet = vw < sheetBelow;
       el.classList.toggle("is-sheet", sheet);
       const a = anchorRef && anchorRef.current;
       const on = !!(a && a.on && a.x > -40 && a.x < vw + 40 && a.y > -40 && a.y < vh + 40);
@@ -78,7 +80,7 @@ export function CoachmarkTour({
         x = r.left;
         y = r.top;
       } else {
-        if (on) ({ x, y } = place(a.x, a.y, w, h, vw, vh));
+        if (on) ({ x, y } = place(a.x, a.y, w, h, vw, vh, gap));
         else {
           // no anchor, or it is off-screen / behind the camera: centre the card
           x = (vw - w) / 2;
@@ -104,7 +106,7 @@ export function CoachmarkTour({
     };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [anchorRef]);
+  }, [anchorRef, sheetBelow, gap]);
 
   // focus moves to the card when it opens / changes step, and goes back to the opener on close
   useEffect(() => {

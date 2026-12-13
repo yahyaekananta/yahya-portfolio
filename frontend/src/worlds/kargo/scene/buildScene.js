@@ -409,7 +409,7 @@ export function buildScene(tier) {
   shadow(0.9, 0.9, ch.x, ch.z);
 
   bakeStatic(root);
-  return { root, pools, flowMat, dashTex, beaconMat, chargerMat, chargerPool, door, screen: { canvas: sc, texture: screenTex } };
+  return { root, piping, pools, flowMat, dashTex, beaconMat, chargerMat, chargerPool, door, screen: { canvas: sc, texture: screenTex } };
 }
 
 // The universe: a dark plane with faint concentric wavy contour lines, plus dim dust.

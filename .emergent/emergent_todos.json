@@ -1,18 +1,26 @@
 [
   {
-    "content": "Round 2 content file, coachmark tour, beacons, pins and inspect",
-    "status": "completed"
+    "content": "Sim: director API (hint, hold, user job requests, fit labels) + tests, default run unchanged",
+    "status": "in_progress"
   },
   {
-    "content": "Controls: pause, pay-later switch, restock trigger, lazy sound",
-    "status": "completed"
+    "content": "Content file, tour config, test IDs, public poster images",
+    "status": "pending"
   },
   {
-    "content": "Fallbacks: still-image tour, reduced motion, plain text, tiers and auto-downgrade",
-    "status": "completed"
+    "content": "3D layers: beacons, hitboxes, projector, camera (tour lock, follow, view offset), drag ghost, reduced-motion tweaks",
+    "status": "pending"
   },
   {
-    "content": "Testing agent pass and fix all findings (mobile sheet, touch targets, title contrast, phone framing)",
-    "status": "completed"
+    "content": "UI: chrome, drawer, draft badges, welcome, pins, inspect, Match the cargo, Track a shipment, CSS",
+    "status": "pending"
+  },
+  {
+    "content": "Fallbacks: still tour, plain article, poster loader, tiers, sound",
+    "status": "pending"
+  },
+  {
+    "content": "Verify: tests, screenshots at 4 viewports, testing agent, VIDA/Semaai regression",
+    "status": "pending"
   }
 ]

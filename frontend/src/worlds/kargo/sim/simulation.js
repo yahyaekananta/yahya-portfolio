@@ -287,24 +287,62 @@ export function createSimulation({ seed = 20250301 } = {}) {
     return job.truck === truckId ? "best" : "good";
   };
 
+  // Fit of every truck for one cargo type, as words (never a score): "best", "good" or "no"
+  // with the reason. Used by "Match the cargo"; `taken` are trucks already picked.
+  sim.fitFor = (type, taken = []) => {
+    const ok = sim.trucks.filter((t) => eligible(type, t) && !taken.includes(t.id) && !sim.requests.some((r) => r.truck === t.id));
+    let best = null;
+    for (const t of ok) if (!best || rank(type, t) < rank(type, best) - 1e-6) best = t;
+    return sim.trucks.map((t) => {
+      if (ok.includes(t)) return { fit: t === best ? "best" : "good", reason: null };
+      return { fit: "no", reason: !fits(type, t) ? "type" : t.variant === "ev" && t.job == null && t.charge <= T.evMinCharge ? "charge" : "busy" };
+    });
+  };
+
   // ---------------------------------------------------------------- director
-  function tryCreateJob() {
+  // Round 2 hooks. None of them runs unless the UI calls it, so the default loop is unchanged.
+  sim.requests = []; // visitor jobs waiting for a free dock: { type, unit, truck, status, job }
+  sim.director = {
+    hold: false, // true while "Try it" is open: no random jobs are raised
+    fast: false, // the next job reaches MATCH quickly (tour stop "The match")
+    request({ type, unit = -1, truck }) {
+      const r = { type, unit, truck, status: "queued", job: null };
+      sim.requests.push(r);
+      return r;
+    },
+    hint(id) {
+      const pre = sim.jobs.some((j) => j.stage < 3);
+      const road = sim.trucks.some((t) => ["TO_SHIPPER", "DOCKING", "LOADING", "DEPARTING", "ON_ROUTE", "GEOFENCE"].includes(t.state));
+      const want = id === "match" || id === "fleet" ? !pre : id === "route" || id === "receiver" ? !pre && !road : false;
+      if (!want) return;
+      if (id === "match") sim.director.fast = true;
+      sim.nextJobAt = Math.min(sim.nextJobAt, sim.time + 0.4);
+    },
+  };
+
+  function tryCreateJob(req = null) {
     // one more order may be raised while three trucks are out; its truck leaves once one is back
     if (sim.jobs.length > T.maxActiveJobs || sim.jobs.some((j) => j.stage < 3 || sim.trucks[j.truck].want === "TO_SHIPPER")) return false;
     if (admin.script.length && admin.script[0].walk) return false;
-    for (let k = 0; k < TYPE_CYCLE.length; k++) {
-      const type = TYPE_CYCLE[(sim.jobSeq + k) % TYPE_CYCLE.length];
+    for (let k = 0; k < (req ? 1 : TYPE_CYCLE.length); k++) {
+      const type = req ? req.type : TYPE_CYCLE[(sim.jobSeq + k) % TYPE_CYCLE.length];
       const units = sim.units.filter((u) => u.state === "YARD" && u.job == null && u.type === type && sim.time - u.t0 > 1.2);
       if (!units.length) continue;
+      if (req) units.sort((a, b) => (b.id === req.unit) - (a.id === req.unit)); // the load the visitor picked goes first
       const all = sim.trucks.filter((t) => eligible(type, t));
       const free = all.filter((t) => sim.res[`DOCK_${t.dock}`] == null);
       if (!free.length) continue;
       let best = free[0];
-      for (const t of free) {
-        const d = rank(type, t) - rank(type, best);
-        if (d < -1e-6 || (Math.abs(d) < 1e-6 && rnd() < 0.5)) best = t;
+      if (req) {
+        best = free.find((t) => t.id === req.truck);
+        if (!best) continue;
+      } else {
+        for (const t of free) {
+          const d = rank(type, t) - rank(type, best);
+          if (d < -1e-6 || (Math.abs(d) < 1e-6 && rnd() < 0.5)) best = t;
+        }
       }
-      const count = Math.min(units.length, 1 + Math.floor(rnd() * 3));
+      const count = req ? 1 : Math.min(units.length, 1 + Math.floor(rnd() * 3));
       const job = {
         id: ++sim.jobSeq, type, units: units.slice(0, count).map((u) => u.id), truck: best.id, dock: best.dock, eligible: all.map((t) => t.id),
         events: [], t0: sim.time, stage: 0, boxDone: false, bulk: sim.jobSeq % 3 === 2, extra: [], startedAt: sim.time,
@@ -313,6 +351,10 @@ export function createSimulation({ seed = 20250301 } = {}) {
       job.units.forEach((id) => {
         sim.units[id].job = job.id;
       });
+      // a visitor's job, or the tour's match stop, skips most of the bidding wait
+      if (req) job.t0 = sim.time - (T.matchAt - 0.9);
+      else if (sim.director.fast) job.t0 = sim.time - (T.matchAt - 1.8);
+      sim.director.fast = false;
       best.job = job;
       acquire(`DOCK_${best.dock}`, best.id);
       sim.jobs.push(job);
@@ -746,7 +788,18 @@ export function createSimulation({ seed = 20250301 } = {}) {
     const dt = T.step;
     sim.time += dt;
 
-    if (sim.time >= sim.nextJobAt) {
+    if (sim.requests.length) {
+      // a visitor's job goes first; it waits here until its dock is free
+      const r = sim.requests[0];
+      if (!eligible(r.type, sim.trucks[r.truck])) {
+        r.status = "failed";
+        sim.requests.shift();
+      } else if (tryCreateJob(r)) {
+        r.status = "running";
+        r.job = sim.jobs[sim.jobs.length - 1];
+        sim.requests.shift();
+      }
+    } else if (!sim.director.hold && sim.time >= sim.nextJobAt) {
       if (tryCreateJob()) sim.nextJobAt = sim.time + T.jobEvery + (rnd() * 2 - 1) * T.jobJitter;
       else sim.nextJobAt = sim.time + 0.5;
     }

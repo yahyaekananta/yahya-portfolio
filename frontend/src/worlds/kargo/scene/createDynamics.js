@@ -471,7 +471,8 @@ export function createDynamics(sim, scene, tier, reduced) {
     const hOn = ha >= 0 && ha < T.holoLife;
     holo.visible = beam.visible = beamPool.visible = hOn;
     if (hOn) {
-      const s = Math.min(easeOutBack(ha / 0.35), 1 - smooth((ha - (T.holoLife - 0.4)) / 0.4) + 0.0001);
+      // reduced motion: the hologram eases in without the overshoot
+      const s = Math.min(reduced ? smooth(ha / 0.35) : easeOutBack(ha / 0.35), 1 - smooth((ha - (T.holoLife - 0.4)) / 0.4) + 0.0001);
       holo.scale.setScalar(Math.max(0.001, s));
       holo.position.y = 3.0 + Math.sin(time * 1.3) * 0.04;
       holo.lookAt(cam);
@@ -526,8 +527,9 @@ export function createDynamics(sim, scene, tier, reduced) {
       const ph = ((time + t.id * 0.5) % T.ping) / T.ping;
       m.visible = true;
       m.position.set(t.x, 1.5, t.z);
-      m.scale.setScalar(0.2 + 0.7 * ph);
-      m.material.opacity = (1 - ph) * 0.85;
+      // reduced motion: a static ring instead of an expanding ping
+      m.scale.setScalar(reduced ? 0.7 : 0.2 + 0.7 * ph);
+      m.material.opacity = reduced ? 0.6 : (1 - ph) * 0.85;
     }
     for (; n < pings.length; n++) pings[n].visible = false;
 
@@ -550,5 +552,5 @@ export function createDynamics(sim, scene, tier, reduced) {
     }
   }
 
-  return { root, update, attach };
+  return { root, update, attach, holo };
 }
