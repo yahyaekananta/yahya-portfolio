@@ -30,6 +30,7 @@ const LogoCard = ({ item, index, active, onToggle, onLeave }) => {
       {item.world ? (
         <Link
           to={item.world}
+          onClick={(e) => { if (item.key === 'warungpintar' && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { const r=e.currentTarget.getBoundingClientRect(); try { sessionStorage.setItem('warungEntry', JSON.stringify({x:r.x,y:r.y,width:r.width,height:r.height,at:Date.now()})); } catch {} } }}
           className="logo-world-link"
           aria-label={`Enter the ${item.name} 3D world`}
           data-testid={`${COMPANIES.worldLink}-${item.key}`}

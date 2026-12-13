@@ -62,7 +62,7 @@ export function createSimulation({seed=20260301,lite=false}={}){
     if(vehicles.some(v=>v.speed>0.03&&D(nx-v.x,nz-v.z)<3&&pointBoxDist(nx,nz,v)<0.85))step=0;
     a.x+=ux*step;a.z+=uz*step;a.speed=step/dt;a.phase+=step*5.5;a.yaw+=clamp(angle(Math.atan2(ux,uz)-a.yaw),-dt*6,dt*6);return false;
   }
-  function pickKiosk(a){let options=kiosks.filter(k=>k.stock>=2&&(sim.reservations['counter'+k.id]==null||k.queue.some((_,i)=>sim.reservations['queue'+k.id+'-'+i]==null)));if(!options.length)return false;
+  function pickKiosk(a){let options=kiosks.filter(k=>(!sim.visitor||k.id!==sim.visitor.kiosk)&&k.stock>=2&&(sim.reservations['counter'+k.id]==null||k.queue.some((_,i)=>sim.reservations['queue'+k.id+'-'+i]==null)));if(!options.length)return false;
     const demand=k=>k.id===1?26:k.id===3?24:0;
     options.sort((a,b)=>(a.sales-demand(a))-(b.sales-demand(b)));
     const k=options[Math.min(options.length-1,Math.floor(rand()*Math.min(2,options.length)))];
@@ -80,7 +80,7 @@ export function createSimulation({seed=20260301,lite=false}={}){
       case 'QUEUE':if(reserve('counter'+k.id,a.id)){release('queue'+k.id+'-'+a.queueSlot,a.id);a.queueSlot=null;state(a,'WALK_TO_KIOSK');a.waypoints=[];a.target={...k.counter};pose(a,'WALK');}break;
       case 'BROWSE':if(a.timer<=0){state(a,'ORDER',T.order);pose(owners[k.id],'TAKE_FROM_SHELF');}break;
       case 'ORDER':if(a.timer<=0){state(a,'PAY',T.pay);pose(a,'PAY');pose(owners[k.id],'HAND_OVER');}break;
-      case 'PAY':if(a.timer<=0){if(k.stock>1){k.stock--;k.sales++;k.saleAt=sim.time;sim.stats.visits++;glyph('sale',k.owner,k.owner,k.id);emit('SALE',{kiosk:k.id});}a.bag=true;state(a,'RECEIVE_BAG',T.bag+T.record);pose(a,'HAND_OVER');pose(owners[k.id],'TAP_PHONE');}break;
+      case 'PAY':if(a.timer<=0){if(k.stock>1||(sim.visitor?.type==='serve'&&sim.visitor.customer===a.id&&k.stock>0)){k.stock--;k.sales++;k.saleAt=sim.time;sim.stats.visits++;glyph('sale',k.owner,k.owner,k.id);emit('SALE',{kiosk:k.id});}a.bag=true;state(a,'RECEIVE_BAG',T.bag+T.record);pose(a,'HAND_OVER');pose(owners[k.id],'TAP_PHONE');}break;
       case 'RECEIVE_BAG':if(a.timer<=0){release('counter'+k.id,a.id);pose(owners[k.id],'IDLE');const seat=rand()<0.4?L.seats.findIndex((_,i)=>sim.reservations['seat'+i]==null):-1;
           if(seat>=0){reserve('seat'+seat,a.id);a.seat=seat;state(a,'TO_BENCH');walk(a,L.seats[seat]);}else leave(a);
         }break;
@@ -93,7 +93,7 @@ export function createSimulation({seed=20260301,lite=false}={}){
   }
   function leave(a){state(a,'WALK_OUT');const end=a.kiosk<3?0:1;a.exit=end;walk(a,L.entries[end]);}
   function newOrder(k){const j={id:++orderId,kiosk:k.id,source:null,status:'PENDING',created:sim.time,events:[],vehicle:null,crate:null};k.pending=j.id;sim.jobs.push(j);event(j,'LOW');event(j,'ORDER');pose(owners[k.id],'TAP_PHONE');return j;}
-  function chooseJobs(){for(const k of kiosks){if(k.stock<=T.low&&k.pending==null&&!k.refilling)newOrder(k);}
+  function chooseJobs(){if(sim.visitor)return;for(const k of kiosks){if(k.stock<=T.low&&k.pending==null&&!k.refilling)newOrder(k);}
     const pending=sim.jobs.filter(j=>j.status==='PENDING');if(!pending.length||sim.time-pending[0].created<T.batch)return;
     const eligible=pending.filter(j=>sim.time-j.created>=T.batch);
     for(const j of eligible){const k=kiosks[j.kiosk];j.source=chooseSource({kioskId:k.id,sequence:j.id,promotion:k.promoUntil>sim.time||j.id%3===0,batchSize:eligible.filter(x=>Math.abs(x.created-j.created)<=T.batch).length});
@@ -103,7 +103,7 @@ export function createSimulation({seed=20260301,lite=false}={}){
   function launch(){
     for(const source of ['GUDANG','GROSIR','DEPOT']){
       if(vehicles.some(v=>v.source===source&&v.job))continue;
-      if(source==='DEPOT'&&sim.time-lastDepot<T.depotCooldown)continue;
+      if(source==='DEPOT'&&sim.time-lastDepot<T.depotCooldown&&!sim.jobs.some(j=>j.source==='DEPOT'&&j.visitor&&j.status==='QUEUED'))continue;
       const jobs=sim.jobs.filter(j=>j.status==='QUEUED'&&j.source===source).slice(0,source==='GROSIR'?1:4);if(!jobs.length)continue;
       const v=vehicles.filter(v=>v.source===source&&!v.job).sort((a,b)=>a.trips-b.trips)[0];if(!v)continue;
       // Sources prepare in parallel. The merge is reserved only at departure, so a
@@ -161,7 +161,7 @@ export function createSimulation({seed=20260301,lite=false}={}){
   function finishRoute(v){for(const j of v.job.jobs){event(j,'RETURNED');j.returned=true;const c=crates[j.crate];Object.assign(c,{state:'SOURCE',vehicle:null,kiosk:null,holder:null});if(j.status==='DONE')archive(j);}
     v.trips++;sim.stats.routesDone++;v.state='PARKED';v.job=null;v.route=null;v.crates.length=0;v.speed=0;v.door=0;v.x=v.home.x;v.z=v.home.z;v.yaw=v.home.yaw;release('loop',v.id);pose(staff[0],'IDLE');pose(staff[1],'IDLE');pose(staff[2],'IDLE');}
   function archive(j){sim.history.push(j);if(sim.history.length>300)sim.history.shift();sim.jobs=sim.jobs.filter(a=>a.id!==j.id);}
-  function refill(dt){for(const k of kiosks){if(!k.refilling)continue;pose(owners[k.id],'RESTOCK');k.refillTimer-=dt;if(k.refillTimer<=0){k.refillTimer+=T.refill;k.stock=Math.min(10,k.stock+1);k.refillAt=sim.time;if(k.stock>=10){k.refilling=false;k.restocks++;const j=sim.jobs.find(j=>j.id===k.pending);k.pending=null;if(j){event(j,'RESTOCK');j.status='DONE';sim.stats.jobsDone++;sim.stats.sourceUses[j.source]++;if(j.returned)archive(j);}pose(owners[k.id],'IDLE');}}}}
+  function refill(dt){for(const k of kiosks){if(!k.refilling)continue;pose(owners[k.id],'RESTOCK');k.refillTimer-=dt;if(k.refillTimer<=0){k.refillTimer+=T.refill;k.stock=Math.min(10,k.stock+1);k.refillAt=sim.time;if(k.stock>=10){k.refilling=false;k.restocks++;const j=sim.jobs.find(j=>j.id===k.pending);k.pending=null;if(j){k.lastSource=j.source;event(j,'RESTOCK');j.status='DONE';sim.stats.jobsDone++;sim.stats.sourceUses[j.source]++;if(j.returned)archive(j);}pose(owners[k.id],'IDLE');}}}}
   function staffUpdate(dt){const rep=staff[3];rep.timer-=dt;if(rep.target){if(advanceWalker(rep,dt)){rep.timer=4;pose(rep,'TAP_TABLET');kiosks[rep.kiosk].promoUntil=sim.time+10;}}else if(rep.timer<=0){rep.kiosk=(rep.kiosk+1)%6;walk(rep,local(kiosks[rep.kiosk],-0.7,1.55));rep.timer=6;}
     for(const v of vehicles){const a=couriers[v.id];if(a.seated){a.x=v.x;a.z=v.z;a.yaw=v.yaw;pose(a,v.kind==='van'?'SIT_DRIVE':'RIDE');a.speed=0;}}
   }
@@ -182,12 +182,38 @@ export function createSimulation({seed=20260301,lite=false}={}){
     for(const v of vehicles){v.waiting=v.job&&v.speed<0.03&&['TO_STOP','DEPARTING','RETURNING'].includes(v.state)?v.waiting+dt:0;sim.stats.mergeMaxWait=Math.max(sim.stats.mergeMaxWait,v.waiting);}
   }
   function tick(){const dt=T.step;sim.steps++;sim.time=sim.steps*T.step;for(const a of agents)a.poseT+=dt;
-    customers.forEach(a=>updateCustomer(a,dt));refill(dt);chooseJobs();launch();vehicles.forEach(v=>updateVehicle(v,dt));staffUpdate(dt);separation();monitorProgress(dt);
+    visitorUpdate();customers.forEach(a=>updateCustomer(a,dt));refill(dt);chooseJobs();launch();vehicles.forEach(v=>updateVehicle(v,dt));staffUpdate(dt);separation();monitorProgress(dt);
     sim.fx.hologram.on=sim.time-sim.fx.hologram.at<2.2;
   }
   // Public geometry inspection for the independent accelerated safety tests.
   sim.safety=()=>{const active=agents.filter(a=>a.visible&&!a.seated&&a.alpha>0.05);let ff=Infinity,fv=Infinity,vv=Infinity;
     for(let i=0;i<active.length;i++){for(let j=i+1;j<active.length;j++)ff=Math.min(ff,D(active[i].x-active[j].x,active[i].z-active[j].z));for(const v of vehicles)fv=Math.min(fv,pointBoxDist(active[i].x,active[i].z,v));}
     for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++)vv=Math.min(vv,boxGap(vehicles[i],vehicles[j]));return {ff,fv,vv};};
+  // Visitor hooks are dormant in the background simulation. They reuse the same
+  // reservations, routes and state machines rather than teleporting any actors.
+  sim.visitor=null;
+  sim.beginRestock=(kiosk=1)=>{sim.endVisitor();sim.visitor={type:'restock',kiosk,source:null,job:null,stage:0,waiting:false};};
+  sim.chooseVisitorSource=source=>{if(sim.visitor?.type!=='restock'||!SOURCES[source]||sim.visitor.source)return false;sim.visitor.source=source;return true;};
+  sim.beginServe=()=>{sim.endVisitor();sim.visitor={type:'serve',kiosk:3,customer:null,stage:'walking',count:0,handed:false};};
+  sim.handOver=()=>{const v=sim.visitor;if(v?.type!=='serve'||v.stage!=='ready')return false;v.handed=true;v.stage='serving';return true;};
+  sim.serveAnother=()=>{const v=sim.visitor;if(v?.type!=='serve'||v.stage!=='served'||v.count>=3)return false;v.customer=null;v.handed=false;v.stage='walking';return true;};
+  sim.endVisitor=()=>{sim.visitor=null;};
+  function forcedOrder(k,source){const j=newOrder(k);j.source=source;j.status='QUEUED';j.visitor=true;event(j,'SOURCE_CHOSEN');glyph('order',k.owner,SOURCES[source],k.id);return j;}
+  function visitorUpdate(){
+    const v=sim.visitor;if(!v)return;
+    const k=kiosks[v.kiosk];
+    if(v.type==='restock'){
+      if(!v.job){const other=kiosks[k.id===4?3:4];v.waiting=k.pending!=null||k.refilling||(v.source==='GUDANG'&&(other.pending!=null||other.refilling));if(v.waiting)return;k.stock=Math.min(k.stock,T.low);pose(owners[k.id],'TAP_PHONE');Object.assign(sim.fx.hologram,{on:true,kiosk:k.id,source:v.source||'GUDANG',at:sim.time});
+        if(v.source){const j=forcedOrder(k,v.source);v.job=j.id;v.stage=1;if(v.source==='GUDANG'){const other=kiosks[k.id===4?3:4];if(other.pending==null&&!other.refilling){other.stock=Math.min(other.stock,T.low);forcedOrder(other,'GUDANG');}}}}
+      else{const job=sim.jobs.find(j=>j.id===v.job)||sim.history.find(j=>j.id===v.job);if(job){const events=job.events.map(e=>e.type);v.stage=events.includes('RESTOCK')?5:events.includes('DELIVERY_CHECK')?4:events.includes('DEPART')?3:events.some(e=>['PICK','PACK'].includes(e))?2:1;}}
+    }else if(v.type==='serve'){
+      if(v.customer==null&&sim.reservations['counter'+k.id]==null){const a=customers.find(a=>['ENTER','WALK_OUT','LEAVE','SIT_CHAT'].includes(a.state));if(a){if(a.seat!=null)release('seat'+a.seat,a.id);a.alpha=1;a.bag=false;a.kiosk=k.id;a.queueSlot=null;reserve('counter'+k.id,a.id);state(a,'WALK_TO_KIOSK');walk(a,k.counter);v.customer=a.id;}}
+      if(v.customer!=null){const a=agents[v.customer];if(a.state==='BROWSE'&&!v.handed){v.stage='ready';a.timer=T.browse;}if(v.handed&&a.state==='RECEIVE_BAG'&&v.stage!=='served'){v.stage='served';v.count++;}}
+    }
+  }
+  sim.director={hint(id){
+    if(id==='order'){const k=kiosks[1];if(k.pending==null)k.stock=Math.min(k.stock,T.low);Object.assign(sim.fx.hologram,{on:true,kiosk:1,source:'GUDANG',at:sim.time+3});}
+    if(id==='route'||id==='delivery'){const k=kiosks[id==='route'?4:3];if(!vehicles.some(v=>v.kind==='van'&&v.job?.jobs.some(j=>id==='route'||j.kiosk===3))&&k.pending==null&&!k.refilling){k.stock=Math.min(k.stock,T.low);forcedOrder(k,'GUDANG');}}
+  }};
   return sim;
 }

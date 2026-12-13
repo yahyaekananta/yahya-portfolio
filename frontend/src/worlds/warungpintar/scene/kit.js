@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { rbox, paint, merge, glow, frameGeometry } from '../../_shared/builders';
+import { paint, merge, glow, frameGeometry } from '../../_shared/builders';
+import { bevelBox } from './optimizedGeometry';
 import { makeClay, boxUV, pool, blob, FX_LAYER } from '../../_shared/clay';
 import { PAL } from '../palette';
-export { rbox, glow, pool, blob, FX_LAYER, frameGeometry };
+export { glow, pool, blob, FX_LAYER, frameGeometry };
+export const rbox=bevelBox;
 const cache=new Map();
 export const clay=(color,options={})=>{
   const key=color+JSON.stringify(options);if(cache.has(key))return cache.get(key);
@@ -46,8 +48,8 @@ export function icon(name,size=1,color=PAL.glow){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:iconCache.get(name),color:new THREE.Color(color).multiplyScalar(1.8),transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));m.layers.set(FX_LAYER);return m;
 }
 export function createCrate(scale=1){const p=parts();
-  for(const side of [-1,1]){for(let j=0;j<3;j++){p.add(rbox(.48,.075,.035,.01),PAL.crate,0,.065+j*.1,side*.2);p.add(rbox(.035,.075,.42,.01),PAL.crate,side*.23,.065+j*.1,0);}for(const z of [-.19,.19])p.add(rbox(.045,.35,.045,.01),PAL.crateDark,side*.225,.16,z);}
-  p.add(rbox(.46,.04,.4,.01),PAL.crateDark,0,.025,0);for(let i=0;i<4;i++)p.add(rbox(.17,.19,.15,.025),PAL.goods[i%2],(i%2-.5)*.21,.3,(Math.floor(i/2)-.5)*.18);
+  for(const side of [-1,1]){for(let j=0;j<3;j++){p.add(box(.48,.075,.035),PAL.crate,0,.065+j*.1,side*.2);p.add(box(.035,.075,.42),PAL.crate,side*.23,.065+j*.1,0);}for(const z of [-.19,.19])p.add(rbox(.045,.35,.045,.01),PAL.crateDark,side*.225,.16,z);}
+  p.add(box(.46,.04,.4),PAL.crateDark,0,.025,0);for(let i=0;i<4;i++)p.add(box(.17,.19,.15),PAL.goods[i%2],(i%2-.5)*.21,.3,(Math.floor(i/2)-.5)*.18);
   const m=p.mesh();m.scale.setScalar(scale);return m;
 }
 export function plant(){const p=parts().add(new THREE.CylinderGeometry(.15,.11,.25,12),PAL.pot,0,.13,0);for(let i=0;i<7;i++){const a=i*2.4;p.add(ball(.105,8,5).scale(.55,1.8,.6),PAL.leaf,Math.sin(a)*.09,.34+(i%3)*.04,Math.cos(a)*.09,Math.sin(a)*.4,0,Math.cos(a)*.4);}return p.mesh();}

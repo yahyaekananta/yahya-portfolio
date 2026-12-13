@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PAL } from '../palette';
-import { parts,clay,rbox,ball,lathe,mesh,glow,blob,fabric } from '../scene/kit';
+import { parts,clay,rbox,ball as sphere,lathe,mesh,glow,blob,fabric } from '../scene/kit';
+const ball=(r,w=10,h=6)=>sphere(r,Math.min(w,10),Math.min(h,6));
 const H=Math.PI/2;
 export const OUTFITS=[
   {hat:'hijab',hatColor:PAL.hijab,top:PAL.shirt,apron:PAL.dark},
@@ -39,21 +40,21 @@ export function createFigure(id){
   const torsoMesh=tp.mesh(mat);torso.add(torsoMesh);
   if(o.batik){const shirt=mesh(lathe([[.151,.06],[.154,.2],[.181,.31],[.154,.36]]).scale(1,1,.82),fabric(o.top,'batik'),0,0,0);torso.add(shirt);}
   let skirt=null;if(o.sarong){skirt=mesh(lathe([[.17,0],[.172,.05],[.18,.33],[.15,.38]]).scale(1,1,.9),fabric(PAL.sarong,'check'),0,.075,0);body.add(skirt);}
-  const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.09,.4,0);p.add(parts().add(new THREE.CapsuleGeometry(.062,.2,3,8),PAL.navy,0,-.16).add(ball(.09,10,6).scale(.83,.6,1.3),PAL.wood,0,-.34,.035).mesh(mat));body.add(p);return p;});
-  const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.21,.33,0);p.add(parts().add(ball(.065,10,6),o.top).add(new THREE.CapsuleGeometry(.053,.1,3,8),o.top,0,-.085).mesh(mat));
-    const fore=new THREE.Group();fore.position.y=-.17;fore.add(parts().add(new THREE.CapsuleGeometry(.048,.09,3,8),o.top,0,-.065).add(new THREE.CylinderGeometry(.055,.055,.027,8),o.jacket?PAL.trim:o.top,0,-.12).add(ball(.056,8,6),skin,0,-.18).add(ball(.024,6,4),skin,-s*.025,-.167,.04).mesh(mat));p.add(fore);torso.add(p);return {pivot:p,fore};});
+  const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.09,.4,0);p.add(parts().add(new THREE.CapsuleGeometry(.062,.2,2,6),PAL.navy,0,-.16).add(ball(.09,10,6).scale(.83,.6,1.3),PAL.wood,0,-.34,.035).mesh(mat));body.add(p);return p;});
+  const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.21,.33,0);p.add(parts().add(ball(.065,10,6),o.top).add(new THREE.CapsuleGeometry(.053,.1,2,6),o.top,0,-.085).mesh(mat));
+    const fore=new THREE.Group();fore.position.y=-.17;fore.add(parts().add(new THREE.CapsuleGeometry(.048,.09,2,6),o.top,0,-.065).add(new THREE.CylinderGeometry(.055,.055,.027,8),o.jacket?PAL.trim:o.top,0,-.12).add(ball(.056,8,6),skin,0,-.18).add(ball(.024,6,4),skin,-s*.025,-.167,.04).mesh(mat));p.add(fore);torso.add(p);return {pivot:p,fore};});
   const head=new THREE.Group();head.position.y=.54;head.scale.setScalar(1.2);torso.add(head);const hp=parts().add(ball(.167,18,12).scale(1,1.08,.96),skin);
   if(o.hat==='peci'){hp.add(lathe([[.15,.025],[.17,.04],[.165,.17],[.15,.19],[0,.19]]),PAL.peci);}
   else if(o.hat==='helmet'||o.hat==='full'){
-    hp.add(new THREE.SphereGeometry(.192,16,8,0,Math.PI*2,0,H+.3),o.hatColor,0,.018,0);hp.add(rbox(.24,.025,.115,.012),o.hatColor,0,.055,.15);
+    hp.add(new THREE.SphereGeometry(.192,12,6,0,Math.PI*2,0,H+.3),o.hatColor,0,.018,0);hp.add(rbox(.24,.025,.115,.012),o.hatColor,0,.055,.15);
     if(o.hat==='full'){hp.add(ball(.18,16,8).scale(1,.44,.55),PAL.glass,0,.02,.095);hp.add(rbox(.22,.075,.09,.032),o.hatColor,0,-.11,.11);}
     for(const s of [-1,1])hp.add(ball(.04,8,5).scale(.6,1,1),PAL.glass,s*.17,-.065,.01);
   }else if(o.hat==='hijab'||o.hat==='hood'){
-    hp.add(new THREE.SphereGeometry(.18,16,10,0,Math.PI*2,0,2.4),o.hatColor,0,.015,-.045);
+    hp.add(new THREE.SphereGeometry(.18,12,6,0,Math.PI*2,0,2.4),o.hatColor,0,.015,-.045);
     hp.add(lathe([[.1,-.12],[.22,-.24],[.225,-.3],[.16,-.3]]).scale(1,1,.75),o.hatColor,0,0,-.04);
     hp.add(ball(.15,16,10).scale(.86,1.03,.7),skin,0,-.005,.075);
   }else{
-    hp.add(new THREE.SphereGeometry(.175,16,7,0,Math.PI*2,0,1.25).rotateX(-.3),o.hatColor||PAL.peci);
+    hp.add(new THREE.SphereGeometry(.175,12,6,0,Math.PI*2,0,1.25).rotateX(-.3),o.hatColor||PAL.peci);
     if(o.hat==='cap')hp.add(rbox(.23,.025,.18,.012),PAL.navy,0,.075,.13,.15);
   }
   head.add(hp.mesh(mat));
