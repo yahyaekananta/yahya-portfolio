@@ -1,0 +1,55 @@
+{
+  "summary": "Ran the unmodified 20-min pure-sim jest suite (seed 20260301) with 'CI=true yarn test --watchAll=false simulation.test.js'. 30/32 pass and 2 fail, both on throughput. The geometry safety gates (FF/FV/VV/lane), watchdog (0), reservations, lifecycle and determinism all pass. No implementation or test files were edited. Total runtime 193s: the measured run took ~68s and the determinism test ~123s (two unmeasured full runs).",
+  "backend_issues": {},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Throughput: 'individual kiosk restock jobs >= 25'",
+        "issue": "stats.jobsDone = 24 (expected >= 25). Per-kiosk restocks [4,5,4,5,3,3], routes 22, sourceUses {GROSIR:8, GUDANG:11, DEPOT:5}. At t=1200s job 25 (kiosk 2, GUDANG) had RESTOCK but not RETURNED (age 48.9s, not counted as done). Job 24 (kiosk 5, DEPOT) was still QUEUED (age 62.9s). A near-miss of 1 job, caused by the added lane/bay travel time.",
+        "affected_selectors": ["simulation.test.js:261", "simulation.js stats.jobsDone"]
+      },
+      {
+        "flow": "Throughput: 'heroes (W2,W4) >= 6 restocks each'",
+        "issue": "kiosks[1] (W2) restocks=5 and kiosks[3] (W4) restocks=5; expected >= 6 each. Both are 1 short.",
+        "affected_selectors": ["simulation.test.js:262", "kiosks[1].restocks", "kiosks[3].restocks"]
+      }
+    ],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "purity (no DOM/three/timers)",
+    "sales >= 150 (190 visits; kiosk sales [31,36,30,35,29,29])",
+    "each source >= 4 deliveries",
+    "stock stays in 1..10",
+    "pools 21 people/5 vehicles/24 crates/60 slots constant",
+    "all numbers finite",
+    "determinism: same seed identical snapshot and events, different seed differs",
+    "advance(dt) consistent with ticks",
+    "figure-figure >= 0.55: 0 violating pair-steps (min 0.56000)",
+    "figure-vehicle OBB >= 0.45: 0 violating steps (min 0.5346)",
+    "vehicle-vehicle OBB >= 0.4: 0 violating steps (min 0.7865)",
+    "no walker on service lane near a moving vehicle (0 steps)",
+    "job event order (23 archived, 0 bad)",
+    "van stops in loop order, no backtracking",
+    "stop arc gaps >= 0.7 (arcs 0.24, 2.19, 4.16, 5.90, 7.72, 9.44)",
+    "no stale open jobs (>120s)",
+    "reservations: 0 issues",
+    "never two vehicles at one stop",
+    "queue reservation implemented",
+    "vehicles never still >12s mid-route (max 0.05s)",
+    "watchdog = 0 (implemented, DIAG [])",
+    "customer lifecycle legal (0 illegal transitions, 198 entered / 192 left)",
+    "customers enter at L.entries (0 off-entry of 198)",
+    "max ENTER idle 0.40s",
+    "3..7 visible customers after 30s (min 3, max 6)",
+    "per-source routes GROSIR/GUDANG/DEPOT",
+    "multi-stop GUDANG batch occurs (1 of 10 routes, kiosks 1+3)"
+  ],
+  "test_report_links": ["/tmp/simtest.log", "/tmp/wp_sim_report.json"],
+  "success_percentage": "sim tests 30/32 (93.75%); no safety, geometry or watchdog failures remain",
+  "updated_files": [],
+  "action_item_for_main_agent": "Only throughput gates fail now; all safety gates pass. (1) jobsDone is 24 vs the required 25. (2) W2 (kiosk1) and W4 (kiosk3) have 5 restocks each vs the required 6. Each is 1 short. Do not relax the safety thresholds. Options: raise sim throughput (shorter dwell/handover, quicker job dispatch, e.g. job 24 sat QUEUED for 62.9s at the end, and avoid the idle gap before the DEPOT van). Or have the user/main agent decide whether the throughput gates (>=25 / >=6) should be reconsidered. Note that job 25 had RESTOCK but not RETURNED at t=1200, so a slightly longer window would give >=25. Test runtime is ~193s; the determinism test runs two extra full unmeasured sims (~123s). If the runtime needs to drop further, reuse one unmeasured run for both the same-seed and different-seed comparisons, or run the different-seed run for fewer steps.",
+  "should_call_test_agent_after_fix": "true",
+  "should_main_agent_test_itself": "false"
+}

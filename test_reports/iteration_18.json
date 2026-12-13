@@ -1,0 +1,29 @@
+{
+  "summary": "Re-ran 20-min seed 20260301 sim gate (determinism skipped, 54 pass/2 fail/2 skipped, ~75s). All safety/geometry/watchdog/reservation/lifecycle gates pass. Throughput regressed vs iter17: jobsDone 22 (<25; iter17 was 24) and hero W4 (kiosk3) restocks 4 (<6; iter17 had 5 heroes-ish). Sales 189 OK, sources OK.",
+  "backend_issues": {},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "sim throughput gate", "issue": "jobsDone=22 (needs >=25); routes=19", "affected_selectors": ["simulation.test.js:261"]},
+      {"flow": "sim hero gate", "issue": "restocks per kiosk [4,6,4,4,2,2]; W2(k1)=6 OK, W4(k3)=4 (needs >=6)", "affected_selectors": ["simulation.test.js:262"]}
+    ],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "sales/visits 189 (>=150); kiosk sales [35,51,36,31,18,18]; entered196 left190",
+    "sourceUses GROSIR6 GUDANG12 DEPOT4 (>=4 each)",
+    "stock range 1..10; pools 21/5/24/60; all finite",
+    "FF min 0.560 (0 violations); FV min 0.535 (0); VV min 0.787 (0); lane violations 0",
+    "watchdog 0; mergeMaxWait 0.05; max still mid-route 0.05s; no two vehicles at stop; reservation issues none",
+    "job order 22 archived/0 bad; RESTOCK before RETURNED 22; open jobs none at end; max latency 110.6s avg 52.5s",
+    "routes 19 (GUDANG 9 avg1.33 stops, 3 multi-stop; DEPOT 4; GROSIR 6 single-stop kiosks 0,1)",
+    "customers: 0 illegal transitions, entries on L.entries, max ENTER idle 0.4s, visible after 30s 3..6",
+    "purity test"
+  ],
+  "test_report_links": ["/app/frontend/src/worlds/warungpintar/sim/simulation.test.js", "/tmp/wp_sim_report.json"],
+  "success_percentage": "sim gate 54/56 run tests (96%); frontend UI not browser-tested (sim-only per request); backend skipped",
+  "updated_files": [],
+  "action_item_for_main_agent": "Gate still FAILS on 2 throughput tests: jobsDone 22 vs >=25 and hero kiosk3(W4) restocks 4 vs >=6 (kiosk1 has 6; restocks [4,6,4,4,2,2]). The pickKiosk nearby-preference/hero -14 change over-concentrates sales on kiosk1 (51 sales) and starves kiosk3 (31), kiosks 4/5 (18 each, 2 restocks). iter17 was 24 jobs / 5 heroes; this change made jobs worse (22). Consider reverting or rebalancing (e.g. hero preference alone, or weaker entry-side bias, or have hero preference be per-hero balanced so W4 gets equal share). Do not lower thresholds. Safety gates all green; no implementation edited by tester.",
+  "should_call_test_agent_after_fix": "true",
+  "should_main_agent_test_itself": "false"
+}

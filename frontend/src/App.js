@@ -15,6 +15,7 @@ import { initSmoothScroll } from "@/lib/smoothScroll";
 const VidaWorldPage = lazy(() => import("@/pages/VidaWorldPage"));
 const SemaaiWorldPage = lazy(() => import("@/pages/SemaaiWorldPage"));
 const KargoWorldPage = lazy(() => import("@/pages/KargoWorldPage"));
+const WarungPintarWorldPage = lazy(() => import("@/pages/WarungPintarWorldPage"));
 
 // The Figma cursor trail belongs to the 2D pages only
 const CursorTrail = () => {
@@ -57,6 +58,7 @@ function App() {
               </Suspense>
             }
           />
+          <Route path="/world/warungpintar" element={<Suspense fallback={<div className="world-fallback" />}><WarungPintarWorldPage /></Suspense>} />
           <Route path="*" element={<LandingPage />} />
         </Routes>
       </BrowserRouter>
