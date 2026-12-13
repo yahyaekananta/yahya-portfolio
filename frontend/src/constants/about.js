@@ -6,6 +6,7 @@ export const CONTACTS = {
   email: "yahyaekananta@gmail.com",
   linkedin: "https://www.linkedin.com/in/yahya-ekananta-332a24120/",
   dribbble: "https://dribbble.com/yahyaeka",
+  adplist: "https://adplist.org/mentors/yahya-ekananta",
 };
 
 export const BIO = [
@@ -22,6 +23,7 @@ export const CAREER = [
     role: "Senior Product Designer",
     years: "2025 — Now",
     highlight: "Designing identity verification & authentication products.",
+    url: "https://www.vida.id",
   },
   {
     key: "semaai",
@@ -29,6 +31,7 @@ export const CAREER = [
     role: "Senior UX Designer · Design Lead",
     years: "2023 — 2024",
     highlight: "Led the design team and built Design System 2.0 — components became 2× faster to use.",
+    url: "https://www.semaai.com",
   },
   {
     key: "kargo",
@@ -37,6 +40,7 @@ export const CAREER = [
     years: "2021 — 2023",
     highlight:
       "Automated truck sourcing in the internal transport management system — a potential +10% margin and 50% less ops workload.",
+    url: "https://www.kargo.tech",
   },
   {
     key: "warungpintar",
@@ -44,6 +48,7 @@ export const CAREER = [
     role: "Interaction Designer",
     years: "2020 — 2021",
     highlight: "Designed the warehouse stock app and distribution auto-routing — routing admins work 3× faster.",
+    url: null,
   },
   {
     key: "itemku",
@@ -51,6 +56,7 @@ export const CAREER = [
     role: "Junior → Senior UX Designer",
     years: "2017 — 2020",
     highlight: "Shipped itemku’s first mobile app; a scarcity feature lifted add-to-cart by ~15%.",
+    url: "https://www.itemku.com",
   },
 ];
 

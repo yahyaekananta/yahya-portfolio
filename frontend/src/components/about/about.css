@@ -329,6 +329,29 @@
     background: #ffffff;
     border-color: #ffffff;
   }
+  .tl-clickable:hover .tl-link-arrow {
+    opacity: 1;
+    transform: translate(2px, -2px);
+  }
+}
+
+/* clickable timeline cards */
+a.tl-card {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tl-link-arrow {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: #8a8a8a;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.tl-clickable.is-active .tl-link-arrow {
+  opacity: 1;
 }
 
 /* ---------- tools ---------- */

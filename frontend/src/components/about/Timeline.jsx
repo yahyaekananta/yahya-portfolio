@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import Reveal from "./Reveal";
 import { CAREER } from "@/constants/about";
 import { ABOUT } from "@/constants/testIds";
@@ -30,10 +31,15 @@ const Timeline = () => {
         <ol className="timeline">
           {CAREER.map((job, i) => {
             const Logo = LOGOS[job.key];
+            const isClickable = !!job.url;
+            const CardWrapper = isClickable ? "a" : "div";
+            const cardProps = isClickable
+              ? { href: job.url, target: "_blank", rel: "noopener noreferrer" }
+              : {};
             return (
               <li
                 key={job.key}
-                className={`tl-item logo-${job.key} ${activeKey === job.key ? "is-active" : ""}`}
+                className={`tl-item logo-${job.key} ${activeKey === job.key ? "is-active" : ""} ${isClickable ? "tl-clickable" : ""}`}
                 style={{ "--i": i }}
                 onClick={() => setActiveKey((k) => (k === job.key ? null : job.key))}
                 onPointerLeave={(e) => e.pointerType === "mouse" && setActiveKey(null)}
@@ -43,7 +49,7 @@ const Timeline = () => {
                 <div className="tl-rail" aria-hidden="true">
                   <span className="tl-node" />
                 </div>
-                <div className="tl-card">
+                <CardWrapper className="tl-card" {...cardProps}>
                   <div className="tl-logo">
                     <Logo className="logo-svg" role="img" aria-label={job.company} focusable="false" />
                   </div>
@@ -53,7 +59,10 @@ const Timeline = () => {
                     <p className="tl-company">{job.company}</p>
                     <p className="tl-highlight">{job.highlight}</p>
                   </div>
-                </div>
+                  {isClickable && (
+                    <ArrowUpRight className="tl-link-arrow" size={18} strokeWidth={1.5} aria-hidden="true" />
+                  )}
+                </CardWrapper>
               </li>
             );
           })}

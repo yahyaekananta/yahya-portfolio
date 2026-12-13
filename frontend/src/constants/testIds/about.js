@@ -9,6 +9,7 @@ export const ABOUT = {
         contactEmail: 'about-contact-email',
         contactLinkedin: 'about-contact-linkedin',
         contactDribbble: 'about-contact-dribbble',
+        contactAdplist: 'about-contact-adplist',
         career: 'about-career',
         careerItem: 'about-career-item', // -<company key>
         tools: 'about-tools',

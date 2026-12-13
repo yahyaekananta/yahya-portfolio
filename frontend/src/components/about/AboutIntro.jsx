@@ -1,4 +1,4 @@
-import { Mail, Linkedin, Dribbble, MessageCircle, ArrowUpRight } from "lucide-react";
+import { Mail, Linkedin, Dribbble, MessageCircle, ArrowUpRight, GraduationCap } from "lucide-react";
 import ContourRings from "@/components/companies/ContourRings";
 import { BIO, CONTACTS } from "@/constants/about";
 import { ABOUT } from "@/constants/testIds";
@@ -39,6 +39,15 @@ const CONTACT_ROWS = [
     Icon: Dribbble,
     external: true,
     tid: ABOUT.contactDribbble,
+  },
+  {
+    key: "adplist",
+    label: "ADPList",
+    value: "adplist.org/mentors/yahya-ekananta",
+    href: CONTACTS.adplist,
+    Icon: GraduationCap,
+    external: true,
+    tid: ABOUT.contactAdplist,
   },
 ];
 
