@@ -42,7 +42,6 @@ export const Motto = () => (
 export const Hobbies = () => (
   <Reveal className="about-section" data-testid={ABOUT.hobbies} aria-labelledby="hobbies-title">
     <div className="about-wrap">
-      <p className="eyebrow">Off the clock</p>
       <h2 id="hobbies-title" className="section-title about-h2">
         Hobbies
       </h2>

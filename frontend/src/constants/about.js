@@ -65,7 +65,7 @@ export const HOBBIES = [
 // icons live in /public/images/tools/<key>.svg (brand colours; shown white until hover)
 export const TOOL_GROUPS = [
   { key: "design", label: "Design", tools: [{ key: "figma", name: "Figma" }] },
-  { key: "data", label: "Data analysis", tools: [{ key: "mixpanel", name: "Mixpanel" }] },
+  { key: "data", label: "Data analysis", tools: [{ key: "mixpanel", name: "Mixpanel" }, { key: "hotjar", name: "Hotjar" }] },
   {
     key: "brainstorming",
     label: "Brainstorming",

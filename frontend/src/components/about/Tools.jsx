@@ -5,7 +5,6 @@ import { ABOUT } from "@/constants/testIds";
 const Tools = () => (
   <Reveal className="about-section" data-testid={ABOUT.tools} aria-labelledby="tools-title">
     <div className="about-wrap">
-      <p className="eyebrow">Toolbox</p>
       <h2 id="tools-title" className="section-title about-h2">
         Tools I use every day
       </h2>

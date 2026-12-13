@@ -24,7 +24,7 @@ const Timeline = () => {
       <div className="about-wrap">
         <p className="eyebrow">Career</p>
         <h2 id="career-title" className="section-title about-h2">
-          10 years of shipping
+          10 years of experience
         </h2>
 
         <ol className="timeline">

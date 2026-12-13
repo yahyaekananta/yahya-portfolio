@@ -80,7 +80,6 @@ const Testimonials = () => {
       <div className="about-wrap">
         <div className="t-head">
           <div>
-            <p className="eyebrow">Kind words</p>
             <h2 id="testimonials-title" className="section-title about-h2">
               Peer testimonials
             </h2>
